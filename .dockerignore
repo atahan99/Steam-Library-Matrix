@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env
+.env.*
+docker/.env
+!.env.example
+!docker/.env.example
+data
+*.md
+.cursor
+terminals
+agent-transcripts
+drizzle
+*.dump
