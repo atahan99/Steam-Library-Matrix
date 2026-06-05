@@ -1,13 +1,18 @@
 # Docker database files
 
-SQLite for **Docker Compose only** (not used by local `pnpm dev:all`).
+SQLite for **Docker Compose only** (not used by local `pnpm dev:all`). This directory holds
+**build-time and reference files only** — the live database is in the `matrix_db` named
+volume (see below), **not** here.
 
 | File | Purpose |
 | --- | --- |
-| `matrix.db.example` | Empty template (legacy manual bootstrap) |
-| `matrix.db.template` | Pre-hydrated seed cache (built by `pnpm docker:build-db-template`; baked into Docker image) |
-| `matrix.db` | Optional local copy for migration/backup only (gitignored) |
-| `matrix.db-wal`, `matrix.db-shm` | SQLite WAL sidecars (gitignored) |
+| `README.md` | This file |
+| `matrix.db.template` | Pre-hydrated seed cache — **generated during `docker build`**, gitignored, baked into the image |
+| `matrix.db.example` | Empty placeholder, vestigial (Compose needs no manual copy step) |
+
+A `matrix.db` (plus `-wal`/`-shm` sidecars) only appears here if you manually copy a backup
+into this folder. The **running** database and its WAL files live in the `matrix_db` volume
+(Docker) or `./data/` (local dev) — never in this directory at runtime.
 
 ## Live database storage
 
@@ -15,7 +20,7 @@ Compose stores the **live** database in the Docker named volume `matrix_db` at `
 
 ## First run
 
-On container start, if `matrix.db` is missing the entrypoint copies `matrix.db.template` (bundled prefetch already in SQLite), runs migrations forward, then optionally hydrates any newer seed JSON.
+On container start, if `matrix.db` is missing the entrypoint copies `matrix.db.template` from the image (migrate + seed hydrate at build time), runs migrations forward, then optionally hydrates any newer seed JSON. If the template is absent, seed JSON hydration still populates the DB on first run.
 
 Bundled seed JSON lives at `/app/data/seed` in the container (Compose mounts `../data/seed:ro` from the repo).
 
