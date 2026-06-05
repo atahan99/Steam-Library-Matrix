@@ -1,57 +1,57 @@
-import { nextFetchInit, prepareServerEnv } from "@/lib/env/runtime-env"
 import {
-  parseSteamPlatforms,
-  type SteamPlatforms,
-} from "@/lib/steam/parse-steam-platforms"
-import type { SteamDeckCompatibility } from "@/lib/utils/detect-steam-deck"
+  buildSteamStoreFetchInit,
+  classifySteamStoreResponse,
+  sleepMs,
+  waitForSteamStoreRequestSlot,
+} from "@/lib/steam/steam-store-fetch"
+import {
+  parseSteamAppDetailsResponse,
+  type SteamStoreAppDetails,
+} from "@/lib/steam/parse-steam-appdetails-response"
+import { fetchWithTimeout } from "@/lib/utils/fetch-with-timeout"
 
-export type SteamStoreAppDetails = {
-  appid: number
-  steamDeckCompatibility?: SteamDeckCompatibility
-  name?: string
-  type?: string
-  shortDescription?: string
-  headerImage?: string
-  website?: string
-  developers?: string[]
-  publishers?: string[]
-  platforms?: SteamPlatforms
-  categories?: unknown[]
-  genres?: unknown[]
-  releaseDate?: unknown
-  metacritic?: unknown
-  recommendations?: unknown
-}
+export type { SteamStoreAppDetails } from "@/lib/steam/parse-steam-appdetails-response"
+
+const MAX_FETCH_ATTEMPTS = 4
 
 export const fetchSteamAppDetails = async (
   appid: number
 ): Promise<SteamStoreAppDetails | null> => {
-  await prepareServerEnv()
-  const url = `https://store.steampowered.com/api/appdetails?appids=${appid}&l=english`
-  const res = await fetch(url, nextFetchInit(0))
-  if (!res.ok) return null
-  const json = (await res.json()) as Record<
-    string,
-    { success: boolean; data?: Record<string, unknown> }
-  >
-  const entry = json[String(appid)]
-  if (!entry?.success || !entry.data) return null
-  const data = entry.data
+  await waitForSteamStoreRequestSlot()
+  const url = `https://store.steampowered.com/api/appdetails?appids=${appid}&l=english&cc=us`
+  const init = buildSteamStoreFetchInit(0)
 
-  return {
-    appid,
-    name: data.name as string | undefined,
-    type: data.type as string | undefined,
-    shortDescription: data.short_description as string | undefined,
-    headerImage: data.header_image as string | undefined,
-    website: data.website as string | undefined,
-    developers: data.developers as string[] | undefined,
-    publishers: data.publishers as string[] | undefined,
-    platforms: parseSteamPlatforms(data.platforms),
-    categories: data.categories as unknown[],
-    genres: data.genres as unknown[],
-    releaseDate: data.release_date,
-    metacritic: data.metacritic,
-    recommendations: data.recommendations,
+  for (let attempt = 1; attempt <= MAX_FETCH_ATTEMPTS; attempt += 1) {
+    const res = await fetchWithTimeout(url, init)
+    const outcome = classifySteamStoreResponse(res, attempt, MAX_FETCH_ATTEMPTS)
+
+    if (outcome.kind === "ok") {
+      let json: unknown
+      try {
+        json = await res.json()
+      } catch (error) {
+        console.warn(`[steam-store] Invalid JSON for appid ${appid}:`, error)
+        return null
+      }
+      return parseSteamAppDetailsResponse(appid, json)
+    }
+
+    if (outcome.kind === "not-found") return null
+    if (outcome.kind === "cooldown") return null
+
+    if (outcome.kind === "retry") {
+      console.warn(
+        `[steam-store] HTTP ${res.status} for appid ${appid}, retrying in ${outcome.waitMs}ms (attempt ${attempt}/${MAX_FETCH_ATTEMPTS})`
+      )
+      await sleepMs(outcome.waitMs)
+      continue
+    }
+
+    console.warn(
+      `[steam-store] HTTP ${res.status} for appid ${appid} (attempt ${attempt}/${MAX_FETCH_ATTEMPTS})`
+    )
+    return null
   }
+
+  return null
 }

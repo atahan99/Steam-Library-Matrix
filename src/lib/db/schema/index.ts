@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  foreignKey,
   integer,
   primaryKey,
   real,
@@ -124,6 +125,10 @@ export const anticheatEntries = sqliteTable("anticheat_entries", {
   levvvelSourceUrl: text("levvvel_source_url"),
   denuvoAntiTamper: integer("denuvo_anti_tamper", { mode: "boolean" }),
   denuvoAntiCheat: integer("denuvo_anti_cheat", { mode: "boolean" }),
+  denuvoConfidence: text("denuvo_confidence"),
+  denuvoSource: text("denuvo_source"),
+  denuvoEvidence: text("denuvo_evidence"),
+  denuvoCheckedAt: timestampMs("denuvo_checked_at"),
   sourceUrl: text("source_url"),
   lastCheckedAt: timestampMs("last_checked_at").default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
   createdAt: timestampMs("created_at").default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
@@ -234,6 +239,24 @@ export const denuvoAntiTamperCatalog = sqliteTable("denuvo_anti_tamper_catalog",
     .default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
 })
 
+export const steamStoreThrottle = sqliteTable("steam_store_throttle", {
+  id: text("id").primaryKey().default("default"),
+  lastRequestAt: integer("last_request_at").notNull().default(0),
+  cooldownUntil: integer("cooldown_until"),
+  consecutiveBlocks: integer("consecutive_blocks").notNull().default(0),
+  updatedAt: timestampMs("updated_at").default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
+})
+
+export const seedHydrationMeta = sqliteTable("seed_hydration_meta", {
+  id: text("id").primaryKey().default("default"),
+  manifestVersion: integer("manifest_version").notNull(),
+  manifestGeneratedAt: text("manifest_generated_at"),
+  hydratedAt: timestampMs("hydrated_at").notNull(),
+  insertedCount: integer("inserted_count").notNull().default(0),
+  updatedCount: integer("updated_count").notNull().default(0),
+  skippedCount: integer("skipped_count").notNull().default(0),
+})
+
 export const profileGameAchievements = sqliteTable(
   "profile_game_achievements",
   {
@@ -251,7 +274,13 @@ export const profileGameAchievements = sqliteTable(
     createdAt: timestampMs("created_at").default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
     updatedAt: timestampMs("updated_at").default(sql`(cast(unixepoch('subsec') * 1000 as integer))`),
   },
-  (t) => [primaryKey({ columns: [t.steamid, t.appid] })]
+  (t) => [
+    primaryKey({ columns: [t.steamid, t.appid] }),
+    foreignKey({
+      columns: [t.steamid, t.appid],
+      foreignColumns: [profileGames.steamid, profileGames.appid],
+    }).onDelete("cascade"),
+  ]
 )
 
 export const schema = {
@@ -269,6 +298,8 @@ export const schema = {
   levvvelKernelCatalog,
   anticheatCatalogMeta,
   denuvoAntiTamperCatalog,
+  seedHydrationMeta,
+  steamStoreThrottle,
   profileGameAchievements,
 }
 

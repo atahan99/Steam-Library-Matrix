@@ -1,7 +1,11 @@
 import { syncAnticheatCatalogs } from "@/lib/anticheat/sync-catalogs"
 import { syncDenuvoCatalogOnly } from "@/lib/anticheat/sync-denuvo-catalog"
+import { getDb } from "@/lib/db/client"
+import { anticheatEntries } from "@/lib/db/schema"
 import { getProfileGamesForEnrichment } from "@/lib/db/profile-appids"
+import { inArray } from "drizzle-orm"
 import { resolveAppidsForSource } from "@/lib/enrichment/resolve-enrichment-appids"
+import { sortAnticheatByPriority } from "@/lib/enrichment/sort-anticheat-priority"
 import {
   ensureAnticheatCatalogsReady,
   loadAnticheatEnrichContext,
@@ -12,15 +16,16 @@ import { runAnticheatBatch } from "@/lib/jobs/steps/anticheat-step"
 import { runAppDetailsBatch } from "@/lib/jobs/steps/app-details-step"
 import { runHltbBatch } from "@/lib/jobs/steps/hltb-step"
 import {
-  APP_DETAILS_BATCH,
-  APP_DETAILS_CONCURRENCY,
-  ANTICHEAT_BATCH,
-  ACHIEVEMENTS_BATCH,
-  ACHIEVEMENTS_CONCURRENCY,
-  HLTB_BATCH,
-  HLTB_CONCURRENCY,
-  PROTONDB_BATCH,
-  PROTONDB_CONCURRENCY,
+  getAppDetailsBatch,
+  getAppDetailsConcurrency,
+  getAnticheatBatch,
+  getAchievementsBatch,
+  getAchievementsConcurrency,
+  getDenuvoStoreBatch,
+  getHltbBatch,
+  getHltbConcurrency,
+  getProtonDbBatch,
+  getProtonDbConcurrency,
 } from "@/lib/jobs/batch-config"
 import { runProtonDbBatch } from "@/lib/jobs/steps/protondb-step"
 import { resolveAppDetailsAppids, resolveHltbAppids } from "@/lib/jobs/steps/resolve-appids"
@@ -148,10 +153,10 @@ export const runEnrichmentJobStep = async (input: {
       const batch = await runProtonDbBatch(
         appids,
         cursor,
-        PROTONDB_BATCH,
+        getProtonDbBatch(),
         input.deadlineMs,
         force,
-        PROTONDB_CONCURRENCY
+        getProtonDbConcurrency()
       )
       const nextCursor = cursor + batch.processed
       const nextStats = mergeProgress({
@@ -199,10 +204,10 @@ export const runEnrichmentJobStep = async (input: {
         input.steamid,
         appids,
         cursor,
-        ACHIEVEMENTS_BATCH,
+        getAchievementsBatch(),
         input.deadlineMs,
         force,
-        ACHIEVEMENTS_CONCURRENCY
+        getAchievementsConcurrency()
       )
       const nextCursor = cursor + batch.processed
       const nextStats = mergeProgress({
@@ -262,10 +267,33 @@ export const runEnrichmentJobStep = async (input: {
         )
       }
 
-      const anticheatRows = appids.map((appid) => ({
+      let anticheatRows = appids.map((appid) => ({
         appid,
         name: gameNames?.[String(appid)] ?? `App ${appid}`,
       }))
+
+      if (phase === "denuvo" && cursor === 0) {
+        const db = getDb()
+        const denuvoMeta = await db
+          .select({
+            appid: anticheatEntries.appid,
+            denuvoAntiTamper: anticheatEntries.denuvoAntiTamper,
+            denuvoConfidence: anticheatEntries.denuvoConfidence,
+            denuvoCheckedAt: anticheatEntries.denuvoCheckedAt,
+          })
+          .from(anticheatEntries)
+          .where(inArray(anticheatEntries.appid, appids))
+
+        const metaByAppid = new Map(denuvoMeta.map((row) => [row.appid, row]))
+        anticheatRows = sortAnticheatByPriority(
+          anticheatRows.map((row) => ({
+            ...row,
+            ...metaByAppid.get(row.appid),
+          })),
+          { scopeAppids: input.payload.scopeAppids }
+        )
+      }
+
       const total = anticheatRows.length
       if (total === 0) {
         return {
@@ -276,10 +304,12 @@ export const runEnrichmentJobStep = async (input: {
       }
 
       const context = await loadAnticheatEnrichContext()
+      const anticheatBatchSize =
+        phase === "denuvo" ? getDenuvoStoreBatch() : getAnticheatBatch()
       const batch = await runAnticheatBatch(
         anticheatRows,
         cursor,
-        ANTICHEAT_BATCH,
+        anticheatBatchSize,
         input.deadlineMs,
         context,
         force,
@@ -373,10 +403,10 @@ export const runEnrichmentJobStep = async (input: {
         input.steamid,
         appids,
         cursor,
-        APP_DETAILS_BATCH,
+        getAppDetailsBatch(),
         input.deadlineMs,
         force,
-        APP_DETAILS_CONCURRENCY
+        getAppDetailsConcurrency()
       )
       const nextCursor = cursor + batch.processed
       const nextStats = mergeProgress({
@@ -436,9 +466,9 @@ export const runEnrichmentJobStep = async (input: {
       const batch = await runHltbBatch(
         rows,
         cursor,
-        HLTB_BATCH,
+        getHltbBatch(),
         input.deadlineMs,
-        HLTB_CONCURRENCY
+        getHltbConcurrency()
       )
       const nextCursor = cursor + batch.processed
       const nextStats = mergeProgress({
