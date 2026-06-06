@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm"
+import { eq, inArray, sql } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import { DB_MIGRATE_HINT } from "@/lib/db/catalog-table-error"
 import { loadSteamGameJoinRowsByAppids } from "@/lib/db/load-steam-game-join-rows"
@@ -9,6 +9,7 @@ import {
   steamProfiles,
 } from "@/lib/db/schema"
 import type { WishlistGameUpsertMeta } from "@/lib/steam/resolve-wishlist-metadata"
+import { dedupeWishlistItems } from "@/lib/steam/resolve-wishlist-metadata"
 import { getSteamStoreUrl } from "@/lib/utils/steam-url"
 import { getErrorMessage } from "@/lib/utils/get-error-message"
 import { isPlaceholderGameName } from "@/lib/utils/placeholder-game-name"
@@ -82,7 +83,7 @@ export const upsertWishlistGames = async (
     await db.insert(steamGames).values(chunk).onConflictDoUpdate({
       target: steamGames.appid,
       set: {
-        name: steamGames.name,
+        name: sql`CASE WHEN ${steamGames.name} = 'App ' || ${steamGames.appid} THEN excluded.name ELSE ${steamGames.name} END`,
         iconUrl: steamGames.iconUrl,
         logoUrl: steamGames.logoUrl,
         storeUrl: steamGames.storeUrl,
@@ -130,11 +131,26 @@ export const syncProfileWishlist = async (
 ) => {
   const db = getDb()
   const now = new Date()
+  const dedupedItems = dedupeWishlistItems(items)
 
-  await upsertWishlistGames(items, upsertMeta)
+  await upsertWishlistGames(dedupedItems, upsertMeta)
 
   try {
-    await db.delete(profileWishlist).where(eq(profileWishlist.steamid, steamid))
+    db.transaction((tx) => {
+      tx.delete(profileWishlist)
+        .where(eq(profileWishlist.steamid, steamid))
+        .run()
+
+      for (let i = 0; i < dedupedItems.length; i += CHUNK_SIZE) {
+        const chunk = dedupedItems.slice(i, i + CHUNK_SIZE).map((item) => ({
+          steamid,
+          appid: item.appid,
+          addedAt: item.addedAt ? new Date(item.addedAt * 1000) : null,
+          lastSyncedAt: now,
+        }))
+        tx.insert(profileWishlist).values(chunk).onConflictDoNothing().run()
+      }
+    })
   } catch (error) {
     const message = getErrorMessage(error)
     if (isMissingWishlistSchema(message)) {
@@ -143,18 +159,6 @@ export const syncProfileWishlist = async (
       )
     }
     throw error
-  }
-
-  if (items.length > 0) {
-    for (let i = 0; i < items.length; i += CHUNK_SIZE) {
-      const chunk = items.slice(i, i + CHUNK_SIZE).map((item) => ({
-        steamid,
-        appid: item.appid,
-        addedAt: item.addedAt ? new Date(item.addedAt * 1000) : null,
-        lastSyncedAt: now,
-      }))
-      await db.insert(profileWishlist).values(chunk)
-    }
   }
 
   await safeUpdateWishlistProfileFields(steamid, {
