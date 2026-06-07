@@ -70,7 +70,7 @@ describe("resolveAppidsForSource", () => {
     expect(mockedGetProfileAppids).not.toHaveBeenCalled()
   })
 
-  it("filters stale app_details rows but keeps unknown deck compatibility", async () => {
+  it("re-queues stale and never-checked app_details but keeps fresh rows regardless of Deck status", async () => {
     const staleCheckedAt = new Date(Date.now() - 200 * 60 * 60 * 1000)
     const select = vi.fn().mockReturnValue(
       makeSelectChain([
@@ -80,6 +80,7 @@ describe("resolveAppidsForSource", () => {
           steamDeckCompatibility: "playable",
         },
         {
+          // Fresh but Deck "unknown" — a real answer, not a gap; must not re-queue.
           appid: 2,
           lastCheckedAt: new Date(),
           steamDeckCompatibility: "unknown",
@@ -88,7 +89,6 @@ describe("resolveAppidsForSource", () => {
           appid: 3,
           lastCheckedAt: new Date(),
           steamDeckCompatibility: "verified",
-          platforms: { windows: true },
         },
       ])
     )
@@ -105,7 +105,10 @@ describe("resolveAppidsForSource", () => {
       force: false,
     })
 
-    expect(appids).toEqual([2, 1, 4])
+    // Only the stale row (1) and the never-checked row (4) need work; the fresh
+    // rows (2 unknown-Deck, 3 verified) are done. Sort keeps known-Deck before
+    // the missing row.
+    expect(appids).toEqual([1, 4])
   })
 
   it("returns hltb rows with missingOnly and TTL filtering", async () => {
@@ -168,29 +171,23 @@ describe("resolveAppidsForSource", () => {
     expect(rows).toEqual([{ appid: 200, name: "Retryable" }])
   })
 
-  it("re-queues protondb when tier is unknown despite fresh timestamp", async () => {
+  it("caches protondb checked recently regardless of tier, but re-queues stale rows", async () => {
+    const stale = new Date(Date.now() - 200 * 60 * 60 * 1000) // older than the 168h TTL
     const select = vi.fn().mockReturnValue(
       makeSelectChain([
-        {
-          appid: 1,
-          tier: "unknown",
-          lastCheckedAt: new Date(),
-        },
-        {
-          appid: 2,
-          tier: "gold",
-          lastCheckedAt: new Date(),
-        },
+        { appid: 1, lastCheckedAt: new Date() }, // fresh, unknown tier → cached
+        { appid: 2, lastCheckedAt: new Date() }, // fresh, gold → cached
+        { appid: 3, lastCheckedAt: stale }, // stale → re-queue
       ])
     )
     mockedGetDb.mockReturnValue({ select } as never)
-    mockedGetProfileAppids.mockResolvedValue([1, 2])
+    mockedGetProfileAppids.mockResolvedValue([1, 2, 3])
 
     const appids = await resolveAppidsForSource("protondb", {
       steamid: "76561198000000001",
       force: false,
     })
 
-    expect(appids).toEqual([1])
+    expect(appids).toEqual([3])
   })
 })
