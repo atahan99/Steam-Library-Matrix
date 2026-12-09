@@ -1,4 +1,3 @@
-import { bootstrapAnticheatCatalogsIfNeeded } from "@/lib/anticheat/catalog-bootstrap"
 import { enqueueFastProfileSyncJobs } from "@/lib/dashboard/full-profile-sync"
 import { enqueueProfileWarmup } from "@/lib/enrichment/enqueue-profile-warmup"
 import { getRuntimeEnv } from "@/lib/env/runtime-env"
@@ -59,14 +58,8 @@ const parsePositiveInt = (raw: string | undefined, fallback: number): number => 
   return parsed
 }
 
-/** Slow follow-ups after library import (global catalogs). The wishlist syncs through its own job. */
+/** Slow follow-ups after library import. Anti-cheat and Denuvo catalogs and the wishlist sync through their own jobs. */
 export const runPostImportBackgroundTasks = async (steamid: string) => {
-  try {
-    await bootstrapAnticheatCatalogsIfNeeded()
-  } catch (error) {
-    console.error("[post-import] catalog bootstrap failed", error)
-  }
-
   try {
     await ensureMacosCompatCatalog()
     await rematchMacosCompatEntries()

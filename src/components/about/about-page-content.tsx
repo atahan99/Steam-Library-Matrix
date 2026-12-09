@@ -230,7 +230,7 @@ export const AboutPageContent = ({ embedded = false }: AboutPageContentProps) =>
               </p>
             ))}
             <ul className="flex flex-wrap gap-2">
-              {aboutDataProvenance.bundledSources.map((source) => (
+              {aboutDataProvenance.sources.map((source) => (
                 <li key={source}>
                   <Badge variant="secondary">{source}</Badge>
                 </li>

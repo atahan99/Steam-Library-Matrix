@@ -2,13 +2,11 @@
 
 The live Docker database is not in this folder. Compose keeps it in the named volume `matrix_db`, mounted at `/app/data/db`, because SQLite WAL files can corrupt on bind mounts. Local dev uses `./data/` instead ([docs/database.md](../../docs/database.md)), and the two should never share a file.
 
-`docker build` writes `matrix.db.template` here inside the build stage (gitignored) and copies it into the image. It is an empty database with migrations applied and seed data loaded.
-
 ## First run
 
-When the volume has no `matrix.db`, the entrypoint copies the template in, runs migrations, and loads any newer seed JSON from `/app/data/seed` (Compose mounts `../data/seed` read-only). Without a template, seed loading still fills the new database.
+When the volume has no `matrix.db`, the entrypoint runs the migrations and starts the server with an empty database. Nothing is downloaded at start. Game data, the AWACY anti-cheat catalog and the Denuvo Anti-Tamper list are fetched by background jobs after you import a profile; if a download fails (offline, upstream outage), the job retries, and Data Status has a Refresh button per source.
 
-Denuvo data ships in the seed. The AWACY and Levvvel anti-cheat catalogs do not; they are downloaded on first start unless `SLM_SKIP_CATALOG_BOOTSTRAP=true`. If that download fails (offline, upstream outage), the anti-cheat views stay empty until a later start or a sync from Data Status succeeds.
+The Levvvel kernel anti-cheat list is only fetched when `SLM_ENABLE_LEVVVEL=true`.
 
 Backups: [docs/database.md](../../docs/database.md#backup-and-restore).
 

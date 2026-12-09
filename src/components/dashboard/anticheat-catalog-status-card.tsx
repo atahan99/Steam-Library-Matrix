@@ -49,7 +49,11 @@ const pollJobUntilDone = async (
   throw new Error("Job timed out waiting for completion")
 }
 
-export const AnticheatCatalogStatusCard = () => {
+export const AnticheatCatalogStatusCard = ({
+  levvvelEnabled,
+}: {
+  levvvelEnabled: boolean
+}) => {
   const { profile, games, wishlistGames } = useDashboard()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -160,6 +164,9 @@ export const AnticheatCatalogStatusCard = () => {
           >
             Kernel anti-cheat list
           </a>
+          {levvvelEnabled
+            ? null
+            : " · off. Set SLM_ENABLE_LEVVVEL=true and restart to fetch it; until then kernel anti-cheat shows as Not checked."}
         </p>
         <p>
           Denuvo Anti-Tamper:{" "}
@@ -193,11 +200,13 @@ export const AnticheatCatalogStatusCard = () => {
         </p>
         <p>
           {(catalog?.awacyCount ?? 0).toLocaleString("en-US")} games in AWACY ·{" "}
-          {(catalog?.levvvelCount ?? 0).toLocaleString("en-US")} in Levvvel ·{" "}
+          {levvvelEnabled
+            ? `${(catalog?.levvvelCount ?? 0).toLocaleString("en-US")} in Levvvel · `
+            : null}
           {(catalog?.denuvoAntiTamperCount ?? 0).toLocaleString("en-US")} in the
-          Denuvo list
+          Denuvo Anti-Tamper list
         </p>
-        {catalog?.levvvelComplete === false ? (
+        {levvvelEnabled && catalog?.levvvelComplete === false ? (
           <p className="text-status-warn">
             Levvvel catalog may be incomplete — try refresh again.
           </p>

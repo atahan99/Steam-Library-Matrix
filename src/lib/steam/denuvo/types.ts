@@ -3,6 +3,7 @@ export type DenuvoConfidence = "high" | "medium" | "low" | "none"
 export type DenuvoSourceKind =
   | "store_page"
   | "curator"
+  // No longer written; rows from the old bundled seed may still carry it.
   | "seed"
   | "removal_confirmed"
 

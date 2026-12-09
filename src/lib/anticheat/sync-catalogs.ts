@@ -13,6 +13,7 @@ import {
   fetchLevvvelKernelGames,
   refreshAntiCheatCaches,
 } from "@/lib/anticheat/anticheatClient"
+import { isLevvvelEnabled } from "@/lib/anticheat/levvvel-enabled"
 
 export type SyncAnticheatCatalogsResult = {
   awacyCount: number
@@ -29,19 +30,17 @@ export type SyncAnticheatCatalogsResult = {
   denuvoAntiTamperError?: string
 }
 
+// The Denuvo Anti-Tamper list has its own job and log line, so it is not repeated here.
 const buildCatalogSyncMessage = (result: SyncAnticheatCatalogsResult): string => {
-  const parts = [
-    `awacy=${result.awacyCount}`,
-    `levvvel=${result.levvvelCount}`,
-    `levvvel_complete=${result.levvvelComplete}`,
-    `denuvo_anti_tamper=${result.denuvoAntiTamperCount}`,
-    `denuvo_anti_tamper_complete=${result.denuvoAntiTamperComplete}`,
-  ]
+  const parts = [`awacy=${result.awacyCount}`]
+  if (isLevvvelEnabled()) {
+    parts.push(
+      `levvvel=${result.levvvelCount}`,
+      `levvvel_complete=${result.levvvelComplete}`
+    )
+  }
   if (result.awacyError) parts.push(`awacy_error=${result.awacyError}`)
   if (result.levvvelError) parts.push(`levvvel_error=${result.levvvelError}`)
-  if (result.denuvoAntiTamperError) {
-    parts.push(`denuvo_anti_tamper_error=${result.denuvoAntiTamperError}`)
-  }
   return parts.join(" | ")
 }
 
@@ -57,9 +56,8 @@ const isAwacyLevvvelFresh = (
   return (
     stats.awacy.rowCount > 0 &&
     !awacyStale &&
-    stats.levvvel.rowCount > 0 &&
-    !levvvelStale &&
-    stats.levvvel.complete
+    (!isLevvvelEnabled() ||
+      (stats.levvvel.rowCount > 0 && !levvvelStale && stats.levvvel.complete))
   )
 }
 
@@ -120,6 +118,10 @@ export const syncAnticheatCatalogs = async (
 ): Promise<SyncAnticheatCatalogsResult> => {
   const stats = await getAnticheatCatalogStats()
   const denuvoStats = await getDenuvoCatalogStats()
+  const levvvelEnabled = isLevvvelEnabled()
+  // With Levvvel off there is nothing left to fetch, so it never holds the job open.
+  const storedLevvvelComplete = !levvvelEnabled || stats.levvvel.complete
+  const storedLevvvelError = levvvelEnabled ? stats.levvvel.errorMessage : undefined
 
   if (isAwacyLevvvelFresh(stats, options?.force)) {
     return {
@@ -129,10 +131,10 @@ export const syncAnticheatCatalogs = async (
       awacyLastSyncedAt: stats.awacy.lastSyncedAt,
       levvvelLastSyncedAt: stats.levvvel.lastSyncedAt,
       denuvoAntiTamperLastSyncedAt: denuvoStats.lastSyncedAt,
-      levvvelComplete: stats.levvvel.complete,
+      levvvelComplete: storedLevvvelComplete,
       denuvoAntiTamperComplete: denuvoStats.complete,
       skipped: true,
-      levvvelError: stats.levvvel.errorMessage,
+      levvvelError: storedLevvvelError,
       denuvoAntiTamperError: denuvoStats.errorMessage,
     }
   }
@@ -147,10 +149,11 @@ export const syncAnticheatCatalogs = async (
     stats.awacy.rowCount === 0 ||
     awacyStale
   const needsLevvvel =
-    Boolean(options?.force) ||
-    stats.levvvel.rowCount === 0 ||
-    levvvelStale ||
-    !stats.levvvel.complete
+    levvvelEnabled &&
+    (Boolean(options?.force) ||
+      stats.levvvel.rowCount === 0 ||
+      levvvelStale ||
+      !stats.levvvel.complete)
 
   let awacyError: string | undefined
   let levvvelError: string | undefined
@@ -158,7 +161,7 @@ export const syncAnticheatCatalogs = async (
   let levvvelCount = stats.levvvel.rowCount
   let awacyLastSyncedAt = stats.awacy.lastSyncedAt
   let levvvelLastSyncedAt = stats.levvvel.lastSyncedAt
-  let levvvelComplete = stats.levvvel.complete
+  let levvvelComplete = storedLevvvelComplete
 
   try {
     const [awacyOutcome, levvvelOutcome] = await Promise.all([
@@ -175,7 +178,7 @@ export const syncAnticheatCatalogs = async (
             levvvelCount,
             levvvelLastSyncedAt,
             levvvelComplete,
-            levvvelError: stats.levvvel.errorMessage,
+            levvvelError: storedLevvvelError,
           }),
     ])
 
@@ -221,10 +224,7 @@ export const syncAnticheatCatalogs = async (
       denuvoAntiTamperError: refreshedDenuvo.errorMessage,
     }
 
-    const status =
-      awacyError || levvvelError || refreshedDenuvo.errorMessage
-        ? "partial"
-        : "success"
+    const status = awacyError || levvvelError ? "partial" : "success"
     await finishRefreshLog(logId, status, buildCatalogSyncMessage(result))
     return result
   } catch (err) {

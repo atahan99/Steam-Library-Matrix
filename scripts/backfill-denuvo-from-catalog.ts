@@ -6,7 +6,6 @@ import { inArray } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import { loadAllDenuvoCatalogAppids } from "@/lib/db/denuvo-catalog"
 import { anticheatEntries, steamGames } from "@/lib/db/schema"
-import { shouldApplySeedDenuvoRow } from "@/lib/seed/upsert-rules"
 
 const run = async () => {
   const db = getDb()
@@ -18,9 +17,7 @@ const run = async () => {
 
   const catalogList = [...catalogAppids]
   let yes = 0
-  let skipped = 0
   const now = new Date()
-  const checkedAt = now.toISOString()
 
   const chunkSize = 500
   for (let i = 0; i < catalogList.length; i += chunkSize) {
@@ -40,29 +37,6 @@ const run = async () => {
           storeUrl: `https://store.steampowered.com/app/${appid}`,
           updatedAt: now,
         })
-      }
-
-      const existing = await db
-        .select({
-          denuvoAntiTamper: anticheatEntries.denuvoAntiTamper,
-          denuvoConfidence: anticheatEntries.denuvoConfidence,
-          denuvoSource: anticheatEntries.denuvoSource,
-          denuvoCheckedAt: anticheatEntries.denuvoCheckedAt,
-        })
-        .from(anticheatEntries)
-        .where(inArray(anticheatEntries.appid, [appid]))
-        .limit(1)
-
-      const seedRow = {
-        hasDenuvoAntiTamper: true as const,
-        confidence: "medium" as const,
-        source: "curator",
-        checkedAt,
-      }
-
-      if (!shouldApplySeedDenuvoRow(existing[0], seedRow)) {
-        skipped += 1
-        continue
       }
 
       await db
@@ -93,7 +67,7 @@ const run = async () => {
   }
 
   console.log(
-    `Denuvo Anti-Tamper backfill: yes=${yes} skipped=${skipped} (catalog size ${catalogAppids.size})`
+    `Denuvo Anti-Tamper backfill: yes=${yes} (catalog size ${catalogAppids.size})`
   )
 }
 

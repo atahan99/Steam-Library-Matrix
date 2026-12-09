@@ -18,7 +18,7 @@ const STATUS_ITEMS = [
   { key: "denied" as const, label: "Denied", className: "text-rose-600" },
 ]
 
-export const AntiCheatSummary = () => {
+export const AntiCheatSummary = ({ levvvelEnabled }: { levvvelEnabled: boolean }) => {
   const { games } = useDashboard()
   const stats = useMemo(() => computeAwacyLibraryStats(games), [games])
 
@@ -53,7 +53,7 @@ export const AntiCheatSummary = () => {
           <CardHeader>
             <CardDescription>Kernel AC (Levvvel)</CardDescription>
             <CardTitle className="text-2xl font-semibold tabular-nums">
-              {stats.kernelLevel}
+              {levvvelEnabled || stats.kernelLevel > 0 ? stats.kernelLevel : "Not checked"}
             </CardTitle>
           </CardHeader>
         </Card>

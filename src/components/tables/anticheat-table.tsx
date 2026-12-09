@@ -139,13 +139,15 @@ const compareGames = (
   }
 }
 
-const formatKernelLevel = (game: DashboardGame): string => {
+const formatKernelLevel = (game: DashboardGame, levvvelEnabled: boolean): string => {
   if (game.antiCheat?.kernelLevel === true) return "Yes"
+  // Without the Levvvel list nothing says a game is free of kernel anti-cheat.
+  if (!levvvelEnabled) return "Not checked"
   if (game.antiCheat?.kernelLevel === false) return "No"
   return "Unknown"
 }
 
-export const AntiCheatTable = () => {
+export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) => {
   const games = useTableGames()
   const { openGameDetail } = useGameDetail()
   const [url, setUrl] = useDashboardTableParams(
@@ -210,10 +212,10 @@ export const AntiCheatTable = () => {
         formatPlaytime(g.playtimeForeverMinutes),
         getDisplayAntiCheatSoftwareNames(g).join("; "),
         g.antiCheat?.status ?? "",
-        formatKernelLevel(g),
+        formatKernelLevel(g, levvvelEnabled),
         g.antiCheat?.nativeLinux === true ? "Yes" : "No",
       ]),
-    [filtered]
+    [filtered, levvvelEnabled]
   )
 
   const sortProps = {
@@ -323,7 +325,7 @@ export const AntiCheatTable = () => {
             ) : (
               paged.map((g) => {
                 const enriched = isAntiCheatEnriched(g)
-                const kernelLabel = formatKernelLevel(g)
+                const kernelLabel = formatKernelLevel(g, levvvelEnabled)
                 const softwareNames = getDisplayAntiCheatSoftwareNames(g)
                 const lowConfidence = isLowConfidenceAntiCheatMatch(
                   g.antiCheat?.matchConfidence

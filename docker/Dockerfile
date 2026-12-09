@@ -21,8 +21,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build \
-  && pnpm docker:bundle-entrypoint \
-  && pnpm exec tsx scripts/build-docker-db-template.ts
+  && pnpm docker:bundle-entrypoint
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -36,8 +35,6 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder /app/db ./db
-COPY --from=builder /app/data/seed ./data/seed
-COPY --from=builder /app/docker/db/matrix.db.template ./data/db/matrix.db.template
 COPY --from=builder --chown=nextjs:nodejs /app/dist/docker ./dist/docker
 COPY --from=prod-deploy --chown=nextjs:nodejs /deploy/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 

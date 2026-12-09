@@ -211,6 +211,7 @@ export const aboutDataSources: AboutDataSource[] = [
     usedIn: "Anti-Cheat (kernel column)",
     fetchMethod: "Read from Levvvel's table",
     refreshCadence: "Every 7 days",
+    limitations: "Off by default. Set SLM_ENABLE_LEVVVEL=true to fetch it.",
   },
   {
     name: "Denuvo Watch (Steam curator)",
@@ -259,10 +260,10 @@ export const aboutDataSources: AboutDataSource[] = [
 export const aboutDataProvenance = {
   title: "Where the data comes from",
   paragraphs: [
-    "The app ships with a cached copy of data from these sources so the first import is fast. It updates as you import profiles and refresh.",
+    "None of this data ships with the app. It is fetched from these sources for your games after you import a profile, and updated when you refresh.",
     "Game names, reports, completion times, anti-cheat lists and store data belong to Valve and to each source and its community.",
   ],
-  bundledSources: [
+  sources: [
     "Steam",
     "ProtonDB",
     "HowLongToBeat",

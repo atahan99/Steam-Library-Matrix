@@ -146,8 +146,8 @@ export const DashboardStatusButton = ({
 
             {isSyncing && cacheReadyCount > 0 ? (
               <p className="text-xs text-muted-foreground">
-                About {cacheReadyCount.toLocaleString("en-US")} games were ready
-                from the bundled cache
+                About {cacheReadyCount.toLocaleString("en-US")} games were already
+                in the local database
                 {backgroundRemainingCount > 0
                   ? `, ${backgroundRemainingCount.toLocaleString("en-US")} still to fetch`
                   : ""}

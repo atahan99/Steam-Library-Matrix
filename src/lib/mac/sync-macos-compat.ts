@@ -152,7 +152,7 @@ export const ensureMacosCompatReady = async (): Promise<void> => {
   }
   if (!inflight) {
     inflight = (async () => {
-      // Catalog may already be seeded — re-match without a network fetch.
+      // Catalog may already be stored — re-match without a network fetch.
       const stats = await getMacosCompatCatalogStats().catch(() => ({ count: 0 }))
       if (stats.count > 0) {
         await rematchMacosCompatEntries()

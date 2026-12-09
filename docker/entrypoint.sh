@@ -9,15 +9,6 @@ if [ -z "$DATABASE_URL" ]; then
   export DATABASE_URL="file:/app/data/db/matrix.db"
 fi
 
-DB_PATH="/app/data/db/matrix.db"
-DB_TEMPLATE="/app/data/db/matrix.db.template"
-
-if [ ! -f "$DB_PATH" ] && [ -f "$DB_TEMPLATE" ]; then
-  echo "[entrypoint] initializing database from pre-hydrated template..."
-  cp "$DB_TEMPLATE" "$DB_PATH"
-  chown nextjs:nodejs "$DB_PATH"
-fi
-
 if [ -z "$STEAM_API_KEY" ]; then
   echo "[entrypoint] WARNING: STEAM_API_KEY is not set — Steam import will fail until you add it to docker/.env or the repo-root .env" >&2
 fi
@@ -25,26 +16,11 @@ fi
 echo "[entrypoint] applying database migrations..."
 node dist/docker/db-migrate.cjs
 
-if [ "$SLM_SKIP_SEED_HYDRATION" != "true" ]; then
-  echo "[entrypoint] hydrating bundled seed metadata..."
-  if ! node dist/docker/hydrate-seed-data.cjs; then
-    echo "[entrypoint] seed hydration failed — app will retry on server start"
-  fi
-fi
-
-if [ "$SLM_SKIP_CATALOG_BOOTSTRAP" != "true" ]; then
-  echo "[entrypoint] ensuring global anti-cheat catalogs..."
-  if ! node dist/docker/bootstrap-anticheat-catalogs.cjs; then
-    echo "[entrypoint] catalog bootstrap failed — app will retry on server start"
-  fi
-fi
-
 chown -R nextjs:nodejs /app/data/db
 
 PERSIST_ENV_VARS="
   DATABASE_URL
   STEAM_API_KEY
-  SLM_SEED_DIR
   SLM_RATE_LIMIT_PER_MIN
   CRON_SECRET
   SLM_EMBED_JOB_WORKER

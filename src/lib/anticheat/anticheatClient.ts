@@ -10,6 +10,7 @@ import {
   type LevvvelIndexes,
 } from "@/lib/anticheat/anticheat-indexes"
 import { matchAntiCheatFromIndexes } from "@/lib/anticheat/match-from-indexes"
+import { isLevvvelEnabled } from "@/lib/anticheat/levvvel-enabled"
 import { parseLevvvelHtml } from "@/lib/anticheat/parse-levvvel-html"
 import type {
   AntiCheatLookupResult,
@@ -204,6 +205,8 @@ const fetchLevvvelKernelGamesOnce = async (): Promise<LevvvelDataset> => {
 }
 
 export const fetchLevvvelKernelGames = async (): Promise<LevvvelDataset> => {
+  if (!isLevvvelEnabled()) return { rows: [], complete: false }
+
   const cached = getCached<LevvvelDataset>("levvvel")
   if (cached) return cached
 

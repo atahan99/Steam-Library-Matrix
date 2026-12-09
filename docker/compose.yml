@@ -25,7 +25,6 @@ services:
     environment:
       APP_ROOT: /app
       DATABASE_URL: file:/app/data/db/matrix.db
-      SLM_SEED_DIR: /app/data/seed
       # Fast enrichment defaults (match pnpm dev:all; override in docker/.env)
       SLM_EMBED_JOB_WORKER: "true"
       SLM_EMBED_WORKER_MS: "5000"
@@ -48,10 +47,9 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # Live DB in a named volume (avoids WAL corruption on bind mounts). Seed JSON stays read-only from the repo.
+    # Live DB in a named volume (avoids WAL corruption on bind mounts).
     volumes:
       - matrix_db:/app/data/db
-      - ../data/seed:/app/data/seed:ro
     healthcheck:
       test:
         [

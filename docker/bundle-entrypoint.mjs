@@ -14,23 +14,6 @@ const shared = {
   },
 }
 
-const entries = [
-  { in: "scripts/db-migrate.ts", out: `${outdir}/db-migrate.cjs` },
-  {
-    in: "scripts/bootstrap-anticheat-catalogs.ts",
-    out: `${outdir}/bootstrap-anticheat-catalogs.cjs`,
-  },
-  {
-    in: "scripts/hydrate-seed-data.ts",
-    out: `${outdir}/hydrate-seed-data.cjs`,
-  },
-]
-
-for (const entry of entries) {
-  await build({
-    ...shared,
-    entryPoints: [entry.in],
-    outfile: entry.out,
-  })
-  console.log(`[docker:bundle-entrypoint] wrote ${entry.out}`)
-}
+const outfile = `${outdir}/db-migrate.cjs`
+await build({ ...shared, entryPoints: ["scripts/db-migrate.ts"], outfile })
+console.log(`[docker:bundle-entrypoint] wrote ${outfile}`)

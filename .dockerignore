@@ -7,8 +7,6 @@ docker/.env
 !.env.example
 !docker/.env.example
 data/*
-!data/seed/
-!data/seed/**
 *.md
 .cursor
 terminals

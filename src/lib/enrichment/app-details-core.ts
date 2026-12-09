@@ -20,11 +20,6 @@ export type AppDetailsEnrichResult = {
   skipped: number
 }
 
-export type EnrichAppDetailsOptions = {
-  /** Skip Deck compat storefront call (seed bulk pass). */
-  skipDeck?: boolean
-}
-
 const tryBackfillNameFromAppList = async (appid: number): Promise<boolean> => {
   const db = getDb()
   const existingGameRows = await db
@@ -52,10 +47,8 @@ const tryBackfillNameFromAppList = async (appid: number): Promise<boolean> => {
 /** Single-app Steam store details + Deck compat for job steps and full refresh. */
 export const enrichSingleAppDetails = async (
   appid: number,
-  force = false,
-  options: EnrichAppDetailsOptions = {}
+  force = false
 ): Promise<AppDetailsEnrichResult> => {
-  const { skipDeck = false } = options
   const db = getDb()
 
   if (!force) {
@@ -100,10 +93,7 @@ export const enrichSingleAppDetails = async (
     }
 
     const details = outcome.details
-    if (!skipDeck) {
-      const steamDeckCompatibility = await fetchSteamDeckCompatibility(appid)
-      details.steamDeckCompatibility = steamDeckCompatibility
-    }
+    details.steamDeckCompatibility = await fetchSteamDeckCompatibility(appid)
 
     const now = new Date()
     await upsertSteamAppDetailsRow(details)

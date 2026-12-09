@@ -1,3 +1,4 @@
+import { isLevvvelEnabled } from "@/lib/anticheat/levvvel-enabled"
 import { isDenuvoCatalogSyncNeeded } from "@/lib/anticheat/sync-denuvo-catalog"
 import {
   getAnticheatCatalogStats,
@@ -47,9 +48,8 @@ export const isAnticheatCatalogSyncNeeded = async (
   if (
     stats.awacy.rowCount > 0 &&
     !awacyStale &&
-    stats.levvvel.rowCount > 0 &&
-    !levvvelStale &&
-    stats.levvvel.complete
+    (!isLevvvelEnabled() ||
+      (stats.levvvel.rowCount > 0 && !levvvelStale && stats.levvvel.complete))
   ) {
     return false
   }

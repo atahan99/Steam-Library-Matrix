@@ -37,18 +37,14 @@ next-env.d.ts
 # vercel
 .vercel
 
-# sqlite data directory (keep data/README.md and bundled seed)
+# sqlite data directory (keep data/README.md)
 /data/*
 !/data/README.md
-!/data/seed/
-!/data/seed/**
 
 # Docker bind-mount database (see docker/db/README.md)
 docker/db/*.db
 docker/db/*.db-wal
 docker/db/*.db-shm
-docker/db/.build-matrix.db*
-docker/db/matrix.db.template*
 !docker/db/matrix.db.example
 !docker/db/README.md
 

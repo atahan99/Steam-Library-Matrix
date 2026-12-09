@@ -6,7 +6,6 @@
  * prior ban does not block scans on the fresh IP:
  *
  *   pnpm store:reset-throttle
- *   SLM_STEAM_STORE_GAP_MS=2500 pnpm seed:generate --verbose
  *
  * Usage:
  *   pnpm store:throttle          # show status (default)

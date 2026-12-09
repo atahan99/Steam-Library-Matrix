@@ -1,4 +1,5 @@
 import { hasSteamSpyData, isSteamSpyResolved } from "@/lib/enrichment/steamspy-coverage"
+import { isLevvvelEnabled } from "@/lib/anticheat/levvvel-enabled"
 import { hasMeaningfulAntiCheatData } from "@/lib/anticheat/stats"
 import {
   hasAuthoritativeSteamDeckStatus,
@@ -297,7 +298,10 @@ export const buildDashboardSyncStatus = async (
     ),
     mapEnrichmentSource("protondb", "ProtonDB", coverage.protondb, protonWithData),
     buildCatalogSource("awacy_catalog", "AWACY catalog", awacyReady),
-    buildCatalogSource("levvvel_catalog", "Levvvel catalog", levvvelReady),
+    // Levvvel is opt-in; while it is off it must not hold the sync below 100%.
+    ...(isLevvvelEnabled()
+      ? [buildCatalogSource("levvvel_catalog", "Levvvel catalog", levvvelReady)]
+      : []),
     buildDenuvoCatalogSource(denuvoCatalog),
     mapEnrichmentSource(
       "anticheat",

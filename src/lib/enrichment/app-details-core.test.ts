@@ -66,7 +66,7 @@ describe("enrichSingleAppDetails", () => {
     mockedFetchSteamAppDetailsOutcome.mockResolvedValue({ kind: "unavailable" })
     mockedGetSteamAppName.mockResolvedValue("Half-Life 3")
 
-    const result = await enrichSingleAppDetails(APPID, true, { skipDeck: true })
+    const result = await enrichSingleAppDetails(APPID, true)
 
     expect(result).toEqual({ checked: 1, updated: 1, failed: 0, skipped: 0 })
     expect(mockedGetSteamAppName).toHaveBeenCalledWith(APPID)
@@ -96,7 +96,7 @@ describe("enrichSingleAppDetails", () => {
     mockedFetchSteamAppDetailsOutcome.mockResolvedValue({ kind: "not-found" })
     mockedGetSteamAppName.mockResolvedValue("Delisted Game")
 
-    const result = await enrichSingleAppDetails(APPID, true, { skipDeck: true })
+    const result = await enrichSingleAppDetails(APPID, true)
 
     // not-found is terminal: record a sentinel so it stops being re-fetched and
     // stops counting as a perpetual failure.
