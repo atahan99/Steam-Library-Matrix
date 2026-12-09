@@ -6,20 +6,11 @@ import type { DashboardGame } from "@/types/dashboard"
 
 export const UNTAGGED_GENRE = "Untagged"
 
-const CHART_FILLS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-] as const
-
 export type GenreChartDatum = {
   genre: string
   label: string
   count: number
   playtimeMinutes: number
-  fill: string
 }
 
 export type GenreChartFilter = string | "all"
@@ -67,14 +58,13 @@ export const buildGenreChartData = (
     ...(keys.includes(UNTAGGED_GENRE) ? [UNTAGGED_GENRE] : []),
   ]
 
-  return ordered.map((genre, index) => {
+  return ordered.map((genre) => {
     const stats = byGenre.get(genre)!
     return {
       genre,
       label: genre,
       count: stats.count,
       playtimeMinutes: stats.playtimeMinutes,
-      fill: CHART_FILLS[index % CHART_FILLS.length],
     }
   })
 }

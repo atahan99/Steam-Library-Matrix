@@ -22,22 +22,20 @@ import {
 } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import {
   buildDashboardNavHref,
   dashboardTableNavItems,
 } from "@/lib/dashboard/dashboard-nav"
 import {
   DETAIL_NA,
+  DETAIL_TAG_LIMIT,
   formatHltbMinutes,
   getGenreLabelsForDetail,
   getVrDetailDisplay,
+  VR_DETAIL_LABELS,
+  visibleDetailTags,
 } from "@/lib/dashboard/game-detail-display"
 import { filterTableNavItemsForGame } from "@/lib/dashboard/game-table-membership"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import { getSteamStoreUrl } from "@/lib/utils/steam-url"
 import type { DashboardGame, DashboardGameDetail } from "@/types/dashboard"
 import { ReviewScoreBadge } from "@/components/badges/review-score-badge"
@@ -51,12 +49,38 @@ const DetailRow = ({
   children: React.ReactNode
 }) => (
   <div className="flex flex-col gap-1 sm:flex-row sm:gap-4">
-    <dt className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:w-32">
+    <dt className="shrink-0 text-sm text-muted-foreground sm:w-32">
       {label}
     </dt>
     <dd className="min-w-0 break-words text-sm">{children}</dd>
   </div>
 )
+
+const TagList = ({ tags }: { tags: string[] }) => {
+  const [showAll, setShowAll] = useState(false)
+
+  return (
+    <ul className="flex list-none flex-wrap items-center gap-1">
+      {visibleDetailTags(tags, showAll).map((tag) => (
+        <li key={tag} className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+          {tag}
+        </li>
+      ))}
+      {tags.length > DETAIL_TAG_LIMIT ? (
+        <li>
+          <button
+            type="button"
+            className="cursor-pointer rounded-sm px-1 text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((value) => !value)}
+          >
+            {showAll ? "Show fewer" : `Show all ${tags.length}`}
+          </button>
+        </li>
+      ) : null}
+    </ul>
+  )
+}
 
 type LoadedDetail = { appid: number; detail: DashboardGameDetail | null }
 
@@ -199,15 +223,7 @@ const GameDetailBody = ({ game, steamid }: { game: DashboardGame; steamid: strin
           )}
         </DetailRow>
         <DetailRow label="VR">
-          {vrDisplay === "vr-only" ? (
-            "VR only"
-          ) : vrDisplay === "vr-supported" ? (
-            "VR supported"
-          ) : (
-            <span role="img" aria-label="No VR">
-              ❌
-            </span>
-          )}
+          {VR_DETAIL_LABELS[vrDisplay]}
         </DetailRow>
         <DetailRow label="Release">{release}</DetailRow>
         <DetailRow label="Reviews">
@@ -225,19 +241,13 @@ const GameDetailBody = ({ game, steamid }: { game: DashboardGame; steamid: strin
         ) : null}
         {steamspy?.ccu ? (
           <DetailRow label="Peak players">
-            {steamspy.ccu.toLocaleString("en-US")}
+            {formatCount(steamspy.ccu)}
             <span className="text-muted-foreground"> yesterday</span>
           </DetailRow>
         ) : null}
         {steamspy?.tags?.length ? (
           <DetailRow label="Tags">
-            <ul className="flex list-none flex-wrap gap-1">
-              {steamspy.tags.map((tag) => (
-                <li key={tag} className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                  {tag}
-                </li>
-              ))}
-            </ul>
+            <TagList key={game.appid} tags={steamspy.tags} />
           </DetailRow>
         ) : null}
       </dl>
@@ -271,27 +281,16 @@ const GameDetailBody = ({ game, steamid }: { game: DashboardGame; steamid: strin
             const key = item.segment || "overview"
 
             return (
-              <Tooltip key={key}>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      nativeButton={false}
-                      aria-label={item.title}
-                      render={<Link href={href} onClick={closeGameDetail} />}
-                    >
-                      <DashboardNavIcon item={item} />
-                    </Button>
-                  }
-                />
-                <TooltipContent
-                  side="top"
-                  className="border border-border bg-popover text-popover-foreground [&>:last-child]:bg-popover [&>:last-child]:fill-popover"
-                >
-                  {item.title}
-                </TooltipContent>
-              </Tooltip>
+              <Button
+                key={key}
+                variant="outline"
+                size="xs"
+                nativeButton={false}
+                render={<Link href={href} onClick={closeGameDetail} />}
+              >
+                <DashboardNavIcon item={item} />
+                {item.title}
+              </Button>
             )
             })}
           </div>

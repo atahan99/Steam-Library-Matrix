@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/utils/format-playtime"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 
 type DataStatusSummaryProps = {
@@ -16,11 +17,11 @@ export const DataStatusSummary = ({
   lastProfileSync,
 }: DataStatusSummaryProps) => {
   const metrics = [
-    { label: "Library", value: String(libraryTotal) },
-    { label: "Wishlist", value: String(wishlistTotal) },
+    { label: "Library", value: formatCount(libraryTotal) },
+    { label: "Wishlist", value: formatCount(wishlistTotal) },
     {
       label: "Enrichment pool",
-      value: `${enrichTotal} titles`,
+      value: `${formatCount(enrichTotal)} titles`,
     },
     {
       label: "App details coverage",
@@ -35,7 +36,7 @@ export const DataStatusSummary = ({
   ]
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.7fr)]">
       {metrics.map((metric) => (
         <div
           key={metric.label}

@@ -4,7 +4,7 @@ import { APP_NAME } from "@/lib/brand"
 export const LandingHero = () => {
   return (
     <header className="flex w-full flex-col items-center text-center">
-      <h1 className="text-product-title text-5xl font-bold tracking-tight md:text-6xl">
+      <h1 className="text-5xl font-bold tracking-tight md:text-6xl">
         {APP_NAME}
       </h1>
       <h2 className="mt-3 text-2xl font-semibold text-primary md:text-3xl">

@@ -77,8 +77,9 @@
 
 @import "../styles/themes.generated.css";
 
-/* Structural tokens shared by every theme. Colours come from themes.generated.css (dark only). */
+/* Structural tokens shared by every theme. Colours come from themes.generated.css. */
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
   --font-sans: Outfit, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
@@ -100,10 +101,59 @@
   --shadow-xl: 0px 4px 8px -2px hsl(0 0% 0% / 0.10), 0px 8px 10px -3px hsl(0 0% 0% / 0.10);
   --shadow-2xl: 0px 4px 8px -2px hsl(0 0% 0% / 0.25);
   --tracking-normal: 0em;
+  /* State colours for a light theme: the .dark values below, darkened to read on light surfaces. */
+  --status-ok: oklch(0.47 0.16 160);
+  --status-warn: oklch(0.47 0.15 85);
+  --status-bad: oklch(0.47 0.17 25);
+  --status-info: oklch(0.47 0.13 235);
+  --proton-platinum: oklch(0.47 0.1 235);
+  --proton-platinum-bg: oklch(0.47 0.1 235 / 0.12);
+  --proton-platinum-border: oklch(0.47 0.1 235 / 0.45);
+  --proton-gold: oklch(0.47 0.17 90);
+  --proton-gold-bg: oklch(0.47 0.17 90 / 0.12);
+  --proton-gold-border: oklch(0.47 0.17 90 / 0.45);
+  --proton-silver: oklch(0.47 0.04 270);
+  --proton-silver-bg: oklch(0.47 0.04 270 / 0.12);
+  --proton-silver-border: oklch(0.47 0.04 270 / 0.45);
+  --proton-bronze: oklch(0.47 0.17 58);
+  --proton-bronze-bg: oklch(0.47 0.17 58 / 0.12);
+  --proton-bronze-border: oklch(0.47 0.17 58 / 0.45);
+  --proton-borked: oklch(0.47 0.17 28);
+  --proton-borked-bg: oklch(0.47 0.17 28 / 0.12);
+  --proton-borked-border: oklch(0.47 0.17 28 / 0.45);
+  --proton-native: oklch(0.47 0.17 155);
+  --proton-native-bg: oklch(0.47 0.17 155 / 0.12);
+  --proton-native-border: oklch(0.47 0.17 155 / 0.45);
+  --proton-unknown: oklch(0.47 0.03 280);
+  --awacy-supported: oklch(0.47 0.17 155);
+  --awacy-supported-bg: oklch(0.47 0.17 155 / 0.12);
+  --awacy-supported-border: oklch(0.47 0.17 155 / 0.45);
+  --awacy-running: oklch(0.47 0.17 85);
+  --awacy-running-bg: oklch(0.47 0.17 85 / 0.12);
+  --awacy-running-border: oklch(0.47 0.17 85 / 0.45);
+  --awacy-planned: oklch(0.47 0.17 195);
+  --awacy-planned-bg: oklch(0.47 0.17 195 / 0.12);
+  --awacy-planned-border: oklch(0.47 0.17 195 / 0.45);
+  --awacy-broken: oklch(0.47 0.17 28);
+  --awacy-broken-bg: oklch(0.47 0.17 28 / 0.12);
+  --awacy-broken-border: oklch(0.47 0.17 28 / 0.45);
+  --awacy-denied: oklch(0.47 0.17 15);
+  --awacy-denied-bg: oklch(0.47 0.17 15 / 0.12);
+  --awacy-denied-border: oklch(0.47 0.17 15 / 0.45);
+  --deck-verified: oklch(0.47 0.17 300);
+  --deck-verified-bg: oklch(0.47 0.17 300 / 0.12);
+  --deck-verified-border: oklch(0.47 0.17 300 / 0.45);
+  --deck-playable: oklch(0.47 0.17 195);
+  --deck-playable-bg: oklch(0.47 0.17 195 / 0.12);
+  --deck-playable-border: oklch(0.47 0.17 195 / 0.45);
+  --deck-unsupported: oklch(0.47 0.17 28);
+  --deck-unsupported-bg: oklch(0.47 0.17 28 / 0.12);
+  --deck-unsupported-border: oklch(0.47 0.17 28 / 0.45);
 }
 
 /* Semantic badges + structural tokens — fixed across all palette themes */
 .dark {
+  color-scheme: dark;
   --radius: 0.5rem;
   --font-sans: Outfit, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
@@ -159,7 +209,8 @@
 }
 
 /* Cyberpunk default: tuned neon surfaces (palette from themes.generated.css) */
-html.dark[data-theme="cyberpunk"] {
+html.dark[data-theme="cyberpunk"],
+[data-theme-preview="cyberpunk"] {
   --background: oklch(0.12 0.042 282);
   --foreground: oklch(0.94 0.02 260);
   --card: oklch(0.2 0.055 281 / 0.92);
@@ -285,17 +336,10 @@ html.dark[data-theme="cyberpunk"] {
     box-shadow: 0 1px 0 0 color-mix(in oklch, var(--primary) 25%, transparent);
   }
 
-  .sidebar-nav-active {
-    border-left: 2px solid var(--primary);
-  }
-
   .link-game {
     cursor: pointer;
     text-decoration: none;
-    background-image: linear-gradient(
-      color-mix(in oklch, var(--accent) 70%, oklch(0.72 0.17 165)),
-      color-mix(in oklch, var(--accent) 70%, oklch(0.72 0.17 165))
-    );
+    background-image: linear-gradient(var(--primary), var(--primary));
     background-repeat: no-repeat;
     background-position: left bottom;
     background-size: 0% 2px;
@@ -306,7 +350,7 @@ html.dark[data-theme="cyberpunk"] {
 
   .link-game:hover,
   .link-game:focus-visible {
-    color: color-mix(in oklch, var(--accent) 90%, var(--primary));
+    color: var(--primary);
     background-size: 100% 2px;
   }
 
@@ -314,20 +358,6 @@ html.dark[data-theme="cyberpunk"] {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-radius: 2px;
-  }
-
-  .text-product-title {
-    background-image: linear-gradient(
-      135deg,
-      var(--accent) 0%,
-      color-mix(in oklch, var(--accent) 35%, var(--primary)) 50%,
-      var(--primary) 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 14px var(--neon-glow-accent))
-      drop-shadow(0 0 28px var(--neon-glow));
   }
 
   .landing-hero-glow {
@@ -537,33 +567,13 @@ html.dark[data-theme="cyberpunk"] {
   }
 
   .landing-input:focus-visible {
-    border-color: color-mix(in oklch, var(--accent) 50%, var(--border));
-    --tw-ring-color: color-mix(in oklch, var(--accent) 30%, transparent);
+    border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
+    --tw-ring-color: color-mix(in oklch, var(--primary) 30%, transparent);
   }
 
   .landing-cta {
     height: 2.5rem;
     width: 100%;
-    border-color: transparent;
-    background-color: transparent;
-    background-image: linear-gradient(
-      to right,
-      var(--accent),
-      var(--primary)
-    );
-    color: var(--primary-foreground);
-    box-shadow: 0 0 20px -6px var(--neon-glow);
-  }
-
-  button.landing-cta:hover:not(:disabled),
-  .landing-cta[data-slot="button"]:hover:not(:disabled) {
-    filter: brightness(1.1);
-    background-color: transparent;
-    background-image: linear-gradient(
-      to right,
-      var(--accent),
-      var(--primary)
-    );
   }
 
   @keyframes orbit-float {
@@ -606,10 +616,6 @@ html.dark[data-theme="cyberpunk"] {
   @media (prefers-reduced-motion: reduce) {
     .border-neon-bottom {
       box-shadow: none;
-    }
-
-    .text-product-title {
-      filter: none;
     }
 
     .landing-hero-glow {

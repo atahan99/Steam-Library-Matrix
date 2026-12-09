@@ -7,6 +7,7 @@ import type { DashboardGame } from "@/types/dashboard"
 import {
   buildAntiCheatSoftwareFilterOptions,
   filterAntiCheatTableGames,
+  getAntiCheatSoftwareCellNames,
   getDisplayAntiCheatSoftwareNames,
 } from "@/lib/utils/anticheat-table-filter"
 
@@ -218,6 +219,43 @@ describe("getDisplayAntiCheatSoftwareNames", () => {
       })
     )
     expect(names).toContain(DENUVO_ANTI_TAMPER_SOFTWARE_LABEL)
+  })
+})
+
+describe("getAntiCheatSoftwareCellNames", () => {
+  const denuvoDisplay = (kind: "detected" | "possible") => ({
+    kind,
+    label: "Denuvo",
+    confidence: null,
+    source: null,
+    checkedAt: null,
+    tooltip: "",
+    variant: "outline" as const,
+  })
+
+  it("leaves Denuvo Anti-Tamper states to the Denuvo column", () => {
+    for (const kind of ["detected", "possible"] as const) {
+      const row = game({
+        antiCheat: {
+          anticheatNames: ["Easy Anti-Cheat"],
+          denuvoDisplay: denuvoDisplay(kind),
+          lastCheckedAt: "2026-01-01T00:00:00.000Z",
+        },
+      })
+      expect(getDisplayAntiCheatSoftwareNames(row)).toHaveLength(2)
+      expect(getAntiCheatSoftwareCellNames(row)).toEqual(["Easy Anti-Cheat"])
+    }
+  })
+
+  it("keeps Denuvo Anti-Cheat, which the Denuvo column does not show", () => {
+    const row = game({
+      antiCheat: {
+        denuvoAntiCheat: true,
+        denuvoDisplay: denuvoDisplay("possible"),
+        lastCheckedAt: "2026-01-01T00:00:00.000Z",
+      },
+    })
+    expect(getAntiCheatSoftwareCellNames(row)).toEqual([DENUVO_ANTI_CHEAT_NAME])
   })
 })
 

@@ -10,6 +10,7 @@ import { useTableGames } from "@/hooks/use-table-games"
 import { AchievementsTable } from "@/components/tables/achievements-table"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { computeLibraryAchievementStats } from "@/lib/dashboard/achievement-stats"
+import { formatCount } from "@/lib/utils/format-playtime"
 
 export const AchievementsDashboard = () => {
   const games = useTableGames()
@@ -25,22 +26,22 @@ export const AchievementsDashboard = () => {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             title="Trackable games"
-            value={stats.trackableCount}
+            value={formatCount(stats.trackableCount)}
             description="Games with Steam achievements"
           />
           <StatCard
             title="Perfect games"
-            value={stats.completedCount}
+            value={formatCount(stats.completedCount)}
             description={`${stats.completionRatePercent}% of trackable`}
           />
           <StatCard
             title="Avg completion"
             value={`${stats.averageCompletionPercent}%`}
-            description={`Across ${stats.withProgressCount} with progress`}
+            description={`Across ${formatCount(stats.withProgressCount)} with progress`}
           />
           <StatCard
             title="With progress"
-            value={stats.withProgressCount}
+            value={formatCount(stats.withProgressCount)}
             description="At least one achievement unlocked"
           />
         </div>

@@ -1,4 +1,9 @@
-import { DEFAULT_THEME_ID, isThemeId, type ThemeId } from "@/lib/theme/themes"
+import {
+  DEFAULT_THEME_ID,
+  isThemeId,
+  LIGHT_THEME_IDS,
+  type ThemeId,
+} from "@/lib/theme/themes"
 
 export const ACTIVE_THEME_KEY = "slm-theme"
 
@@ -23,4 +28,9 @@ export const setActiveTheme = (themeId: ThemeId): void => {
 export const applyThemeToDocument = (themeId: ThemeId): void => {
   if (typeof document === "undefined") return
   document.documentElement.dataset.theme = themeId
+  // The layout renders `dark`; a light theme has to drop it (theme-init-script does the same).
+  document.documentElement.classList.toggle(
+    "dark",
+    !LIGHT_THEME_IDS.includes(themeId)
+  )
 }

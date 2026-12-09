@@ -25,6 +25,7 @@ type TableSearchExportBarProps = {
   onClearPinned: () => void
   placeholder?: string
   ariaLabel?: string
+  searchId?: string
   exportFilename: string
   exportHeaders: string[]
   exportRows: ExportRow[]
@@ -37,13 +38,15 @@ export const TableSearchExportBar = ({
   onClearPinned,
   placeholder,
   ariaLabel,
+  searchId,
   exportFilename,
   exportHeaders,
   exportRows,
 }: TableSearchExportBarProps) => (
-  <div className="flex flex-wrap items-start gap-3">
-    <TableFilterSpacer className="w-full max-w-sm">
+  <>
+    <TableFilterSpacer className="w-full sm:max-w-sm">
       <TableGameSearchInput
+        id={searchId}
         value={search}
         pinnedGameAppid={pinnedGameAppid}
         placeholder={placeholder}
@@ -59,7 +62,7 @@ export const TableSearchExportBar = ({
         rows={exportRows}
       />
     </TableFilterSpacer>
-  </div>
+  </>
 )
 
 type TableFilterToolbarProps = {
@@ -74,12 +77,11 @@ export const TableFilterToolbar = ({
   hideCollectionToggle,
 }: TableFilterToolbarProps) => (
   <>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        {searchRow}
-        {filterRow ? <MobileFilters>{filterRow}</MobileFilters> : null}
-      </div>
-      {hideCollectionToggle ? null : <CollectionToggle />}
+    {/* One wrapping row: search takes the full width on phones, Export and Filters share the next line. */}
+    <div className="flex flex-wrap items-end gap-3">
+      {searchRow}
+      {filterRow ? <MobileFilters>{filterRow}</MobileFilters> : null}
+      {hideCollectionToggle ? null : <CollectionToggle className="ml-auto self-end" />}
     </div>
     {hideCollectionToggle ? null : <WishlistEmptyHint />}
   </>

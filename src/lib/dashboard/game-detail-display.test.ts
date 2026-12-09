@@ -3,9 +3,12 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import {
   DETAIL_NA,
+  DETAIL_TAG_LIMIT,
   formatHltbMinutes,
   getGenreLabelsForDetail,
   getVrDetailDisplay,
+  VR_DETAIL_LABELS,
+  visibleDetailTags,
 } from "@/lib/dashboard/game-detail-display"
 
 describe("game-detail-display", () => {
@@ -64,7 +67,7 @@ describe("game-detail-popover", () => {
     expect(source).not.toContain("Linux / kernel")
   })
 
-  it("renders VR no-vr as cross mark with aria-label", () => {
+  it("renders the VR row as words, not a cross mark", () => {
     const source = readFileSync(
       join(
         process.cwd(),
@@ -72,8 +75,15 @@ describe("game-detail-popover", () => {
       ),
       "utf8"
     )
-    expect(source).toContain('aria-label="No VR"')
-    expect(source).toContain("❌")
-    expect(source).not.toMatch(/:\s*"No VR"\s*$|>\s*No VR\s*</m)
+    expect(source).not.toContain("❌")
+    expect(VR_DETAIL_LABELS["no-vr"]).toBe("No")
+    expect(VR_DETAIL_LABELS["vr-supported"]).toBe("Yes")
+  })
+
+  it("shows the first eight tags until asked for all", () => {
+    const tags = Array.from({ length: 20 }, (_, i) => `tag-${i}`)
+    expect(visibleDetailTags(tags, false)).toHaveLength(DETAIL_TAG_LIMIT)
+    expect(visibleDetailTags(tags, true)).toHaveLength(20)
+    expect(visibleDetailTags(["a"], false)).toEqual(["a"])
   })
 })

@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCount } from "@/lib/utils/format-playtime"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CompareProfileBar } from "@/components/compare/compare-profile-bar"
@@ -115,7 +116,7 @@ const CompareEnrichmentBanner = ({
           </h2>
           {compareStatus ? (
             <p className="text-xs text-muted-foreground">
-              Coverage for {compareStatus.intersectAppids} games owned by all
+              Coverage for {formatCount(compareStatus.intersectAppids)} games owned by all
               profiles (union cache: {compareStatus.unionAppids} appids)
             </p>
           ) : null}
@@ -335,7 +336,7 @@ export const CompareView = () => {
     compareIds.length === 0
       ? "Add profiles above to find games you all own"
       : allProfilesReady
-        ? `${intersectedGames.length} games owned by all ${profileCount} profiles`
+        ? `${formatCount(intersectedGames.length)} games owned by all ${profileCount} profiles`
         : "Loading compare profiles…"
 
   if (!hydrated) {

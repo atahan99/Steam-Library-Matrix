@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { describeSourceHealthMessage } from "@/lib/dashboard/source-health-message"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 import { cn } from "@/lib/utils"
 import type { SourceHealthEntry } from "@/types/dashboard"
@@ -11,12 +12,11 @@ const SOURCE_LABELS: Record<string, string> = {
   anticheat_catalog: "Anti-cheat catalogs",
   denuvo_catalog: "Denuvo Anti-Tamper catalog",
   anticheat: "Anti-cheat (profile link)",
+  macos_compat: "Mac compatibility",
 }
 
 const statusLabel = (status: string): string => {
   switch (status) {
-    case "success":
-      return "Success"
     case "partial":
       return "Partial"
     case "failed":
@@ -30,8 +30,6 @@ const statusLabel = (status: string): string => {
 
 const statusBadgeClass = (status: string): string => {
   switch (status) {
-    case "success":
-      return "border-status-ok/40 bg-status-ok/10 text-status-ok"
     case "partial":
       return "border-status-warn/40 bg-status-warn/10 text-status-warn"
     case "failed":
@@ -64,12 +62,22 @@ export const DataSourceHealthPanel = ({
     )
   }
 
+  // Success is the normal case: say it once and badge only the rows that need attention.
+  const allSucceeded = entries.every((entry) => entry.status === "success")
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Data sources</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-0 divide-y divide-border/60">
+        {allSucceeded ? (
+          <p className="pb-3 text-sm text-status-ok">
+            {entries.length === 1
+              ? "The last run finished successfully"
+              : `All ${formatCount(entries.length)} sources ran successfully`}
+          </p>
+        ) : null}
         {entries.map((entry) => {
           const label =
             SOURCE_LABELS[entry.source] ?? entry.source.replaceAll("_", " ")
@@ -92,12 +100,14 @@ export const DataSourceHealthPanel = ({
                   </p>
                 ) : null}
               </div>
-              <Badge
-                variant="outline"
-                className={cn("w-fit shrink-0", statusBadgeClass(entry.status))}
-              >
-                {statusLabel(entry.status)}
-              </Badge>
+              {entry.status === "success" ? null : (
+                <Badge
+                  variant="outline"
+                  className={cn("w-fit shrink-0", statusBadgeClass(entry.status))}
+                >
+                  {statusLabel(entry.status)}
+                </Badge>
+              )}
             </div>
           )
         })}

@@ -18,7 +18,11 @@ import {
   TableFilterToolbar,
   TableSearchExportBar,
 } from "@/components/tables/table-filter-toolbar"
-import { PlayedFilterSwitches } from "@/components/tables/played-filter-switches"
+import {
+  PlayedFilter,
+  type PlayedFilterValue,
+} from "@/components/tables/played-filter"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
 import {
   Table,
   TableBody,
@@ -29,7 +33,7 @@ import {
 } from "@/components/ui/table"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
 import { MacCompatBadge } from "@/components/badges/mac-compat-badge"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import { GameCell } from "@/components/tables/game-cell"
 import {
   TABLE_GAME_COLUMN_CELL_CLASS,
@@ -165,8 +169,9 @@ export const MacTable = () => {
   const games = useTableGames()
   const { openGameDetail } = useGameDetail()
   const [url, setUrl] = useDashboardTableParams(parseMacUrl, serializeMacUrl)
-  const [playedOnly, setPlayedOnly] = useState(false)
-  const [neverPlayedOnly, setNeverPlayedOnly] = useState(false)
+  const [play, setPlay] = useState<PlayedFilterValue>("all")
+  const playedOnly = play === "played"
+  const neverPlayedOnly = play === "never"
   const [compatFilter, setCompatFilter] = useState<MacCompatFilter>("all")
   const {
     q: search,
@@ -223,6 +228,17 @@ export const MacTable = () => {
   )
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const searchHandlers = createTableSearchHandlers(setUrl)
+
+  const hasFilters =
+    search !== "" ||
+    selectedGenres.length > 0 ||
+    compatFilter !== "all" ||
+    play !== "all"
+  const clearFilters = () => {
+    setCompatFilter("all")
+    setPlay("all")
+    setUrl({ q: "", game: undefined, genres: [], page: 1 })
+  }
 
   const sortProps = {
     active: sortKey,
@@ -287,17 +303,10 @@ export const MacTable = () => {
         }
       />
 
-      <PlayedFilterSwitches
-        playedId="mac-p"
-        neverPlayedId="mac-np"
-        playedOnly={playedOnly}
-        neverPlayedOnly={neverPlayedOnly}
-        onPlayedOnlyChange={setPlayedOnly}
-        onNeverPlayedOnlyChange={setNeverPlayedOnly}
-      />
+      <PlayedFilter value={play} onValueChange={setPlay} />
 
       <p className="text-sm text-muted-foreground">
-        Showing {filtered.length} of {macGames.length} game
+        Showing {formatCount(filtered.length)} of {formatCount(macGames.length)} game
         {macGames.length === 1 ? "" : "s"} in the AppleGamingWiki macOS database
         (Apple Silicon / Rosetta / CrossOver).
       </p>
@@ -309,19 +318,15 @@ export const MacTable = () => {
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
               <TableHead>macOS compatibility</TableHead>
               <TableHead>Genres</TableHead>
-              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" align="right" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="text-center text-muted-foreground"
-                >
-                  No games match the current filters
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={4}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              />
             ) : (
               paged.map((g) => (
                 <TableRow key={g.appid}>
@@ -340,7 +345,7 @@ export const MacTable = () => {
                   <TableCell className="align-top whitespace-normal">
                     <GenreListCell genres={g.steamDetails?.genres} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                   </TableCell>
                 </TableRow>

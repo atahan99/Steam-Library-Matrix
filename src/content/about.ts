@@ -149,7 +149,7 @@ export const aboutFeatures: AboutFeature[] = [
   {
     title: "Themes",
     description:
-      "Pick a color palette from the sidebar. Catppuccin is the default. Your choice is saved in this browser.",
+      "Pick a color palette from the sidebar. Matrix is the default, and Matrix Light is the one light option. Your choice is saved in this browser.",
   },
 ]
 

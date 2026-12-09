@@ -22,6 +22,7 @@ import {
   countHltbEnrichedGames,
   countHltbResolvedGames,
 } from "@/lib/enrichment/hltb-lookup-outcome"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { isUnreleasedGame } from "@/lib/utils/parse-release-date"
 import { hasMacCompatData, hasPlatformData } from "@/lib/utils/platform-support"
 import type { DashboardGame } from "@/types/dashboard"
@@ -128,7 +129,7 @@ export const DataStatusContent = ({ levvvelEnabled }: { levvvelEnabled: boolean 
           coverageNote={
             achievementsResolved >= libraryTotal &&
             achievementsEnriched < libraryTotal
-              ? `${libraryTotal - achievementsEnriched} titles have no Steam achievements — lookup complete`
+              ? `Lookup complete. ${formatCount(libraryTotal - achievementsEnriched)} titles have no Steam achievements.`
               : "Fetched from the Steam API per profile · needs public game details"
           }
         />
@@ -145,7 +146,7 @@ export const DataStatusContent = ({ levvvelEnabled }: { levvvelEnabled: boolean 
           lastChecked={maxChecked((g) => g.steamDetails?.lastCheckedAt)}
           totalGames={enrichTotal}
           withData={enrichGames.filter(hasAuthoritativeSteamDeckStatus).length}
-          coverageNote={`Verified / Playable / Unsupported: ${deckCoverage.authoritative} · Unknown: ${deckCoverage.unknown}. Library re-sync and Steam app details both refresh Deck status.`}
+          coverageNote={`Verified / Playable / Unsupported: ${formatCount(deckCoverage.authoritative)} · Unknown: ${formatCount(deckCoverage.unknown)}. Library re-sync and Steam app details both refresh Deck status.`}
         />
         <SourceStatusCard
           title="ProtonDB"
@@ -157,7 +158,7 @@ export const DataStatusContent = ({ levvvelEnabled }: { levvvelEnabled: boolean 
           ttlHours={168}
           coverageNote={
             unreleasedCount > 0
-              ? `Not yet released (skipped): ${unreleasedCount}`
+              ? `Not yet released (skipped): ${formatCount(unreleasedCount)}`
               : "Pending = not yet fetched for your library"
           }
         />
@@ -219,7 +220,7 @@ export const DataStatusContent = ({ levvvelEnabled }: { levvvelEnabled: boolean 
           showMissingOnlyAction
           coverageNote={
             hltbResolved >= enrichTotal && hltbEnriched < enrichTotal
-              ? `${enrichTotal - hltbEnriched} titles have no HowLongToBeat listing — lookup complete`
+              ? `Lookup complete. ${formatCount(enrichTotal - hltbEnriched)} titles have no HowLongToBeat listing.`
               : "Pending = not yet fetched for your library"
           }
         />

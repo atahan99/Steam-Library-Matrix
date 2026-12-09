@@ -12,12 +12,8 @@ import {
   serializeCommaList,
   type BaseTableUrlFields,
 } from "@/lib/dashboard/table-url-params"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import { useTableGames } from "@/hooks/use-table-games"
-import {
-  CollectionToggle,
-  WishlistEmptyHint,
-} from "@/components/tables/collection-toggle"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -37,18 +33,22 @@ import {
   TABLE_GAME_COLUMN_CELL_CLASS,
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
-import { TableExportMenu } from "@/components/tables/table-export-button"
-import { TableFilterSpacer } from "@/components/tables/table-filter-field"
-import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
 import { SourceLink } from "@/components/tables/source-link"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
+import {
+  createTableSearchHandlers,
+  TableFilterToolbar,
+  TableSearchExportBar,
+} from "@/components/tables/table-filter-toolbar"
 import { SortableHead } from "@/components/tables/sortable-head"
-import { MobileFilters } from "@/components/tables/mobile-filters"
 import {
   awacyStatusSortIndex,
   isAntiCheatEnriched,
   isAntiCheatTableRow,
   isLowConfidenceAntiCheatMatch,
 } from "@/lib/anticheat/stats"
+import { AwacyStatusBars } from "@/components/dashboard/anticheat-summary"
+import { resolveAwacyBadgeKey } from "@/lib/dashboard/anticheat-status-colors"
 import { DenuvoStatusBadge } from "@/components/dashboard/denuvo-status-badge"
 import { DENUVO_CURATOR_SOURCE_URL } from "@/lib/anticheat/denuvo"
 import { shouldShowDenuvoCuratorLink } from "@/lib/steam/denuvo/resolve-denuvo-display-state"
@@ -56,6 +56,7 @@ import { AntiCheatSoftwareMultiSelect } from "@/components/tables/anticheat-soft
 import {
   buildAntiCheatSoftwareFilterOptions,
   filterAntiCheatTableGames,
+  getAntiCheatSoftwareCellNames,
   getDisplayAntiCheatSoftwareNames,
 } from "@/lib/utils/anticheat-table-filter"
 import {
@@ -147,6 +148,14 @@ const formatKernelLevel = (game: DashboardGame, levvvelEnabled: boolean): string
   return "Unknown"
 }
 
+/** A cell with nothing to report: a quiet dash instead of a pill, the reason kept for hover and screen readers. */
+const NoData = ({ reason }: { reason: string }) => (
+  <span className="text-muted-foreground" title={reason}>
+    <span aria-hidden="true">—</span>
+    <span className="sr-only">{reason}</span>
+  </span>
+)
+
 export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) => {
   const games = useTableGames()
   const { openGameDetail } = useGameDetail()
@@ -218,6 +227,11 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
     [filtered, levvvelEnabled]
   )
 
+  const hasFilters =
+    search !== "" || linuxStatus !== "all" || software.length > 0 || playedOnly
+  const clearFilters = () =>
+    setUrl({ q: "", game: undefined, linux: "all", software: [], played: false, page: 1 })
+
   const sortProps = {
     active: sort,
     direction: sortDirection,
@@ -226,57 +240,49 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-start gap-3">
-            <TableFilterSpacer className="w-full max-w-sm">
-              <TableGameSearchInput
-                value={search}
-                pinnedGameAppid={game}
-                aria-label="Search anti-cheat games"
-                onChange={(next) =>
-                  setUrl({ q: next, game: undefined, page: 1 })
-                }
-                onClearPinned={() => setUrl({ q: "", game: undefined, page: 1 })}
-              />
-            </TableFilterSpacer>
-            <TableFilterSpacer>
-              <TableExportMenu
-                filename="anticheat-export.csv"
-                headers={[
-                  "Name",
-                  "Playtime",
-                  "Anti-cheat software",
-                  "Linux status",
-                  "Kernel",
-                  "Native Linux",
-                ]}
-                rows={exportRows}
-              />
-            </TableFilterSpacer>
-          </div>
-          <MobileFilters>
-            <div className="flex flex-wrap items-start gap-3">
-              <AntiCheatSoftwareMultiSelect
-                options={softwareFilterOptions}
-                selected={software}
-                onSelectedChange={(next) => setUrl({ software: next, page: 1 })}
-              />
-              <FilterSelectField
-                id="anticheat-linux-filter"
-                title="Linux anti-cheat status"
-                value={linuxStatus}
-                onValueChange={(v) => setUrl({ linux: v ?? "all", page: 1 })}
-                options={[...AWACY_STATUS_FILTER_OPTIONS]}
-                className="min-w-[11rem]"
-              />
-            </div>
-          </MobileFilters>
-        </div>
-        <CollectionToggle />
-      </div>
+      <AwacyStatusBars
+        games={games}
+        selected={linuxStatus}
+        onSelect={(status) => setUrl({ linux: status, page: 1 })}
+      />
 
-      <WishlistEmptyHint />
+      <TableFilterToolbar
+        searchRow={
+          <TableSearchExportBar
+            search={search}
+            pinnedGameAppid={game}
+            ariaLabel="Search anti-cheat games"
+            exportFilename="anticheat-export.csv"
+            exportHeaders={[
+              "Name",
+              "Playtime",
+              "Anti-cheat software",
+              "Linux status",
+              "Kernel",
+              "Native Linux",
+            ]}
+            exportRows={exportRows}
+            {...createTableSearchHandlers(setUrl)}
+          />
+        }
+        filterRow={
+          <div className="flex flex-wrap items-start gap-3">
+            <AntiCheatSoftwareMultiSelect
+              options={softwareFilterOptions}
+              selected={software}
+              onSelectedChange={(next) => setUrl({ software: next, page: 1 })}
+            />
+            <FilterSelectField
+              id="anticheat-linux-filter"
+              title="Linux anti-cheat status"
+              value={linuxStatus}
+              onValueChange={(v) => setUrl({ linux: v ?? "all", page: 1 })}
+              options={[...AWACY_STATUS_FILTER_OPTIONS]}
+              className="min-w-[11rem]"
+            />
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap gap-4">
         <div className="flex items-center gap-2">
@@ -290,12 +296,12 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Showing {filtered.length} anti-cheat game
+        Showing {formatCount(filtered.length)} anti-cheat game
         {filtered.length === 1 ? "" : "s"}
         {antiCheatGames.length !== filtered.length
-          ? ` (${antiCheatGames.length} with anti-cheat data in library)`
+          ? ` (${formatCount(antiCheatGames.length)} with anti-cheat data in library)`
           : antiCheatGames.length > 0
-            ? ` of ${games.length} in collection`
+            ? ` of ${formatCount(games.length)} in collection`
             : null}
       </p>
 
@@ -304,29 +310,33 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
           <TableHeader>
             <TableRow>
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
-              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
-              <TableHead>Anti-cheat software</TableHead>
-              <TableHead>Denuvo / DRM</TableHead>
-              <SortableHead label="Linux anti-cheat status" sortKey="status" {...sortProps} />
-              <TableHead>Kernel anti-cheat</TableHead>
-              <TableHead>Native Linux</TableHead>
-              <TableHead>Last updated</TableHead>
+              <SortableHead label="Playtime" sortKey="playtime" align="right" {...sortProps} />
+              {/* Short labels keep the header to one line; the full name stays as tooltip and accessible name. */}
+              <TableHead title="Anti-cheat software" aria-label="Anti-cheat software">Anti-cheat</TableHead>
+              <TableHead title="Denuvo / DRM" aria-label="Denuvo / DRM">Denuvo</TableHead>
+              <SortableHead label="Linux status" title="Linux anti-cheat status" sortKey="status" {...sortProps} />
+              <TableHead title="Kernel anti-cheat" aria-label="Kernel anti-cheat">Kernel</TableHead>
+              <TableHead title="Native Linux" aria-label="Native Linux">Native</TableHead>
+              <TableHead title="Last updated" aria-label="Last updated">Updated</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground">
-                  {antiCheatGames.length === 0
-                    ? "No games checked yet. Sync catalogs, then run Anti-cheat refresh on Data Status."
-                    : "No games match these filters."}
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={8}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              >
+                {antiCheatGames.length === 0
+                  ? "No games checked yet. Sync catalogs, then run Anti-cheat refresh on Data Status."
+                  : "No games match the current filters"}
+              </TableEmptyRow>
             ) : (
               paged.map((g) => {
                 const enriched = isAntiCheatEnriched(g)
                 const kernelLabel = formatKernelLevel(g, levvvelEnabled)
-                const softwareNames = getDisplayAntiCheatSoftwareNames(g)
+                const softwareNames = getAntiCheatSoftwareCellNames(g)
+                const denuvoKind = g.antiCheat?.denuvoDisplay?.kind
+                const awacyKey = resolveAwacyBadgeKey(g.antiCheat?.status, enriched)
                 const lowConfidence = isLowConfidenceAntiCheatMatch(
                   g.antiCheat?.matchConfidence
                 )
@@ -396,12 +406,12 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell className="align-top">
+                    <TableCell className="text-right align-top">
                       <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                     </TableCell>
                     <TableCell className="whitespace-normal align-top">
                       {softwareNames.length === 0 ? (
-                        "—"
+                        <NoData reason="None listed" />
                       ) : softwareNames.length === 1 ? (
                         softwareNames[0]
                       ) : (
@@ -413,21 +423,25 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
                       )}
                     </TableCell>
                     <TableCell className="whitespace-normal align-top">
-                      <DenuvoStatusBadge antiCheat={g.antiCheat} />
+                      {denuvoKind === undefined || denuvoKind === "unknown" ? (
+                        <NoData reason="DRM status unknown" />
+                      ) : (
+                        <DenuvoStatusBadge antiCheat={g.antiCheat} />
+                      )}
                     </TableCell>
                     <TableCell className="align-top">
-                      <AntiCheatStatusBadge
-                        status={g.antiCheat?.status}
-                        enriched={enriched}
-                      />
+                      {awacyKey === "Unknown" || awacyKey === "Not checked" ? (
+                        <NoData reason={awacyKey} />
+                      ) : (
+                        <AntiCheatStatusBadge
+                          status={g.antiCheat?.status}
+                          enriched={enriched}
+                        />
+                      )}
                     </TableCell>
                     <TableCell className="align-top">
-                      {kernelLabel === "Not checked" ? (
-                        <Badge variant="outline" className="text-muted-foreground">
-                          Not checked
-                        </Badge>
-                      ) : kernelLabel === "Unknown" ? (
-                        <Badge variant="outline">Unknown</Badge>
+                      {kernelLabel === "Not checked" || kernelLabel === "Unknown" ? (
+                        <NoData reason={kernelLabel} />
                       ) : (
                         kernelLabel
                       )}
@@ -436,7 +450,7 @@ export const AntiCheatTable = ({ levvvelEnabled }: { levvvelEnabled: boolean }) 
                       {g.antiCheat?.nativeLinux === true ? (
                         <Badge variant="secondary">Native</Badge>
                       ) : (
-                        "—"
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell className="align-top text-xs text-muted-foreground">

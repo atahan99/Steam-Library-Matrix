@@ -16,7 +16,8 @@ export const SOURCE_ICON: Record<SourceSlug, SourceIconConfig> = {
   apple: { type: "brand", brand: "apple" },
   // Real site logos in their brand colors, bundled in public/icons/sites — hotlinking breaks or is blocked.
   steam: { type: "favicon", src: "/icons/sites/steam.svg" },
-  steamdb: { type: "favicon", src: "/icons/sites/steamdb.svg" },
+  // Drawn in the text colour: the site's own mark is white and vanishes on a light theme.
+  steamdb: { type: "brand", brand: "steamdb" },
   "steam-deck": { type: "favicon", src: "/icons/sites/steam-deck.svg" },
   protondb: { type: "favicon", src: "/icons/sites/protondb.svg" },
   awacy: { type: "favicon", src: "/icons/sites/awacy.webp" },

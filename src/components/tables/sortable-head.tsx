@@ -14,6 +14,8 @@ type SortableHeadProps<K extends string> = {
   direction: SortDirection
   onSort: (key: K) => void
   align?: "left" | "right"
+  /** Full column name when `label` is shortened; used as tooltip and accessible name. */
+  title?: string
   className?: string
 }
 
@@ -25,6 +27,7 @@ export const SortableHead = <K extends string>({
   direction,
   onSort,
   align = "left",
+  title,
   className,
 }: SortableHeadProps<K>) => {
   const isActive = active === sortKey
@@ -40,6 +43,8 @@ export const SortableHead = <K extends string>({
       <button
         type="button"
         onClick={() => onSort(sortKey)}
+        title={title}
+        aria-label={title}
         className={cn(
           "inline-flex items-center gap-1 rounded-sm text-left outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
           align === "right" && "flex-row-reverse text-right",

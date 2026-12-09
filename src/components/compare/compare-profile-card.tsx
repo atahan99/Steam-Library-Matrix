@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCount } from "@/lib/utils/format-playtime"
 import Link from "next/link"
 import { X } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -78,7 +79,7 @@ export const CompareProfileCard = ({
                 {isPrimary ? <Badge variant="secondary">You</Badge> : null}
               </div>
               <p className="text-xs text-muted-foreground">
-                {displayGameCount} games
+                {formatCount(displayGameCount)} games
               </p>
             </>
           )}

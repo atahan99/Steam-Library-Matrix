@@ -17,7 +17,11 @@ import {
   TableFilterToolbar,
   TableSearchExportBar,
 } from "@/components/tables/table-filter-toolbar"
-import { PlayedFilterSwitches } from "@/components/tables/played-filter-switches"
+import {
+  PlayedFilter,
+  type PlayedFilterValue,
+} from "@/components/tables/played-filter"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
 import { isVrListedGame } from "@/lib/dashboard/game-table-membership"
 import { GenreMultiSelect } from "@/components/tables/genre-multi-select"
 import { VrDeviceMultiSelect } from "@/components/tables/vr-device-multi-select"
@@ -33,7 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import { GameCell } from "@/components/tables/game-cell"
 import {
   TABLE_GAME_COLUMN_CELL_CLASS,
@@ -146,8 +150,9 @@ export const VrTable = () => {
   const [url, setUrl] = useDashboardTableParams(parseVrUrl, serializeVrUrl)
   const [vrSupported, setVrSupported] = useState(false)
   const [vrOnly, setVrOnly] = useState(false)
-  const [playedOnly, setPlayedOnly] = useState(false)
-  const [neverPlayedOnly, setNeverPlayedOnly] = useState(false)
+  const [play, setPlay] = useState<PlayedFilterValue>("all")
+  const playedOnly = play === "played"
+  const neverPlayedOnly = play === "never"
   const {
     q: search,
     game,
@@ -226,6 +231,20 @@ export const VrTable = () => {
   )
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const hasFilters =
+    search !== "" ||
+    selectedGenres.length > 0 ||
+    selectedDevices.length > 0 ||
+    vrSupported ||
+    vrOnly ||
+    play !== "all"
+  const clearFilters = () => {
+    setVrSupported(false)
+    setVrOnly(false)
+    setPlay("all")
+    setUrl({ q: "", game: undefined, genres: [], devices: [], page: 1 })
+  }
+
   const sortProps = {
     active: sortKey,
     direction: sortDirection,
@@ -282,20 +301,13 @@ export const VrTable = () => {
           <Switch id="vr-vro" checked={vrOnly} onCheckedChange={setVrOnly} />
           <Label htmlFor="vr-vro">VR-only</Label>
         </div>
-        <PlayedFilterSwitches
-          playedId="vr-p"
-          neverPlayedId="vr-np"
-          playedOnly={playedOnly}
-          neverPlayedOnly={neverPlayedOnly}
-          onPlayedOnlyChange={setPlayedOnly}
-          onNeverPlayedOnlyChange={setNeverPlayedOnly}
-        />
+        <PlayedFilter value={play} onValueChange={setPlay} />
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Showing {filtered.length} VR game{filtered.length === 1 ? "" : "s"}
+        Showing {formatCount(filtered.length)} VR game{filtered.length === 1 ? "" : "s"}
         {vrGames.length !== filtered.length
-          ? ` (${vrGames.length} total in collection)`
+          ? ` (${formatCount(vrGames.length)} total in collection)`
           : null}
       </p>
 
@@ -304,7 +316,7 @@ export const VrTable = () => {
           <TableHeader>
             <TableRow>
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
-              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" align="right" {...sortProps} />
               <TableHead>Genres</TableHead>
               <TableHead className="text-center">VR support</TableHead>
               <TableHead className="text-center">VR-only</TableHead>
@@ -313,16 +325,14 @@ export const VrTable = () => {
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="text-center text-muted-foreground"
-                >
-                  {vrGames.length === 0
-                    ? "No VR games in this collection. Run Steam app details refresh on Data Status."
-                    : "No VR games match the current filters"}
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={6}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              >
+                {vrGames.length === 0
+                  ? "No VR games in this collection. Run Steam app details refresh on Data Status."
+                  : "No VR games match the current filters"}
+              </TableEmptyRow>
             ) : (
               paged.map((g) => (
                   <TableRow key={g.appid}>
@@ -335,10 +345,10 @@ export const VrTable = () => {
                         onOpenDetail={openGameDetail}
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                     </TableCell>
-                    <TableCell className="align-top whitespace-normal">
+                    <TableCell>
                       <GenreListCell genres={g.steamDetails?.genres} />
                     </TableCell>
                     <TableCell className="text-center">

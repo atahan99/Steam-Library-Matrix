@@ -18,6 +18,14 @@ describe("formatPlaytimePieCenter", () => {
 
 describe("formatPlaytimeHoursOnly", () => {
   it("matches pie center formatting", () => {
-    expect(formatPlaytimeHoursOnly(2728 * 60 + 25)).toBe("2728h")
+    expect(formatPlaytimeHoursOnly(2728 * 60 + 25)).toBe("2,728h")
+  })
+})
+
+describe("thousands separators", () => {
+  it("groups hours and counts", async () => {
+    const { formatCount, formatPlaytime } = await import("./format-playtime")
+    expect(formatCount(1015)).toBe("1,015")
+    expect(formatPlaytime(2769 * 60 + 20)).toBe("2,769h 20m")
   })
 })

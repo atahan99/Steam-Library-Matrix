@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useDashboard } from "@/components/dashboard/dashboard-context"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 import { isCacheFresh } from "@/lib/utils/cache"
 import type { EnrichmentJobKind } from "@/lib/jobs/types"
@@ -147,8 +148,8 @@ export const SourceStatusCard = ({
       <div className="flex items-center justify-between text-xs">
         <span>{label}</span>
         <span className="font-medium text-foreground">
-          {withDataCount.toLocaleString("en-US")} of{" "}
-          {totalCount.toLocaleString("en-US")} ({percent}%)
+          {formatCount(withDataCount)} of{" "}
+          {formatCount(totalCount)} ({percent}%)
         </span>
       </div>
       <div
@@ -160,7 +161,7 @@ export const SourceStatusCard = ({
         aria-label={`${title} ${label.toLowerCase()}`}
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width]"
+          className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -239,7 +240,7 @@ export const SourceStatusCard = ({
       if (json.skipped) {
         setMessage("Library up to date")
       } else if (json.gameCount !== undefined) {
-        setMessage(`Synced ${String(json.gameCount)} games`)
+        setMessage(`Synced ${formatCount(Number(json.gameCount))} games`)
       } else {
         setMessage("Refresh completed")
       }
@@ -316,15 +317,15 @@ export const SourceStatusCard = ({
         </p>
         {notFetched > 0 ? (
           <p>
-            Not yet fetched: {notFetched.toLocaleString("en-US")}
+            Not yet fetched: {formatCount(notFetched)}
             {resolvedCount !== undefined && pendingLookup < notFetched
-              ? ` (${(notFetched - pendingLookup).toLocaleString("en-US")} checked, nothing found)`
+              ? ` (${formatCount(notFetched - pendingLookup)} checked, nothing found)`
               : ""}
           </p>
         ) : null}
         {coverageNote ? <p>{coverageNote}</p> : null}
         {failed > 0 ? (
-          <p>Failed in the last run: {failed.toLocaleString("en-US")}</p>
+          <p>Failed in the last run: {formatCount(failed)}</p>
         ) : null}
         {errorMessage ? (
           <p className="text-destructive">{errorMessage}</p>

@@ -58,6 +58,23 @@ export const getDisplayAntiCheatSoftwareNames = (
   return names
 }
 
+/**
+ * Names for the table's software cell. A detected or possible Denuvo Anti-Tamper
+ * is already stated by the Denuvo column next to it, so it is left out here.
+ */
+export const getAntiCheatSoftwareCellNames = (game: DashboardGame): string[] => {
+  const names = getDisplayAntiCheatSoftwareNames(game)
+  const kind = game.antiCheat?.denuvoDisplay?.kind
+  if (kind !== "detected" && kind !== "possible") return names
+  const inDenuvoColumn = [
+    DENUVO_ANTI_TAMPER_SOFTWARE_LABEL.toLowerCase(),
+    POSSIBLE_DENUVO_LABEL.toLowerCase(),
+  ]
+  return names.filter(
+    (name) => !inDenuvoColumn.includes(name.toLowerCase().trim())
+  )
+}
+
 export const buildAntiCheatSoftwareFilterOptions = (
   games: DashboardGame[]
 ): { value: string; label: string }[] => {

@@ -24,7 +24,11 @@ import {
   TableFilterToolbar,
   TableSearchExportBar,
 } from "@/components/tables/table-filter-toolbar"
-import { PlayedFilterSwitches } from "@/components/tables/played-filter-switches"
+import {
+  PlayedFilter,
+  type PlayedFilterValue,
+} from "@/components/tables/played-filter"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
 import {
   Table,
   TableBody,
@@ -34,7 +38,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import { GameCell } from "@/components/tables/game-cell"
 import {
   TABLE_GAME_COLUMN_CELL_CLASS,
@@ -117,8 +121,9 @@ export const GenresTable = ({
   const games = useTableGames()
   const { openGameDetail } = useGameDetail()
   const [url, setUrl] = useDashboardTableParams(parseGenresUrl, serializeGenresUrl)
-  const [playedOnly, setPlayedOnly] = useState(false)
-  const [neverPlayedOnly, setNeverPlayedOnly] = useState(false)
+  const [play, setPlay] = useState<PlayedFilterValue>("all")
+  const playedOnly = play === "played"
+  const neverPlayedOnly = play === "never"
   const {
     q: search,
     game,
@@ -188,6 +193,13 @@ export const GenresTable = ({
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const hasFilters = search !== "" || genreFilter !== "all" || play !== "all"
+  const clearFilters = () => {
+    setPlay("all")
+    setGenreFilter("all")
+    setUrl({ q: "", game: undefined, page: 1 })
+  }
+
   const sortProps = {
     active: sortKey,
     direction: sortDirection,
@@ -225,17 +237,10 @@ export const GenresTable = ({
         }
       />
 
-      <PlayedFilterSwitches
-        playedId="genres-p"
-        neverPlayedId="genres-np"
-        playedOnly={playedOnly}
-        neverPlayedOnly={neverPlayedOnly}
-        onPlayedOnlyChange={setPlayedOnly}
-        onNeverPlayedOnlyChange={setNeverPlayedOnly}
-      />
+      <PlayedFilter value={play} onValueChange={setPlay} />
 
       <p className="text-sm text-muted-foreground">
-        Showing {filtered.length} game{filtered.length === 1 ? "" : "s"}
+        Showing {formatCount(filtered.length)} game{filtered.length === 1 ? "" : "s"}
         {genreFilter !== "all" ? ` · ${genreFilter}` : ""}
       </p>
 
@@ -245,19 +250,15 @@ export const GenresTable = ({
             <TableRow>
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
               <TableHead>{mode === "tags" ? "Top tags" : "Genres"}</TableHead>
-              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" align="right" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={3}
-                  className="text-center text-muted-foreground"
-                >
-                  No games match the current filters
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={3}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              />
             ) : (
               paged.map((g) => (
                 <TableRow key={g.appid}>
@@ -270,13 +271,13 @@ export const GenresTable = ({
                       onOpenDetail={openGameDetail}
                     />
                   </TableCell>
-                  <TableCell className="align-top whitespace-normal">
+                  <TableCell>
                     <GenreListCell
                       genres={g.steamDetails?.genres}
                       labels={mode === "tags" ? labelsForGame(g, "tags") : undefined}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                   </TableCell>
                 </TableRow>

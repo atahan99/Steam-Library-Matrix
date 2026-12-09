@@ -74,7 +74,7 @@ export const BacklogQueue = () => {
           <div>
             <CardTitle className="text-base">Playing next</CardTitle>
             <CardDescription>
-              Check games off as you finish them — counts toward this
+              Games you check off as finished count toward this
               month&apos;s goal
             </CardDescription>
           </div>

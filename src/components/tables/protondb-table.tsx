@@ -15,10 +15,6 @@ import {
 } from "@/lib/dashboard/table-url-params"
 import { useTableGames } from "@/hooks/use-table-games"
 import { useSyncStatus } from "@/hooks/use-sync-status"
-import {
-  CollectionToggle,
-  WishlistEmptyHint,
-} from "@/components/tables/collection-toggle"
 import { ProtonDbBadge } from "@/components/badges/protondb-badge"
 import { SteamDeckBadge } from "@/components/badges/steam-deck-badge"
 import { BrandIcon } from "@/components/icons/brand-icon"
@@ -35,7 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import {
   getSafeTablePage,
   TablePaginationFooter,
@@ -46,11 +42,17 @@ import {
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
 import { SourceLink } from "@/components/tables/source-link"
-import { TableExportMenu } from "@/components/tables/table-export-button"
-import { TableFilterSpacer } from "@/components/tables/table-filter-field"
-import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
+import {
+  createTableSearchHandlers,
+  TableFilterToolbar,
+  TableSearchExportBar,
+} from "@/components/tables/table-filter-toolbar"
+import {
+  PlayedFilter,
+  type PlayedFilterValue,
+} from "@/components/tables/played-filter"
 import { SortableHead } from "@/components/tables/sortable-head"
-import { MobileFilters } from "@/components/tables/mobile-filters"
 import {
   applySortDirection,
   compareNumbers,
@@ -202,8 +204,9 @@ export const ProtonDbTable = ({
   const { openGameDetail } = useGameDetail()
   const [url, setUrl] = useDashboardTableParams(parseProtonUrl, serializeProtonUrl)
   const [lowConfidence, setLowConfidence] = useState(false)
-  const [playedOnly, setPlayedOnly] = useState(false)
-  const [neverPlayedOnly, setNeverPlayedOnly] = useState(false)
+  const [play, setPlay] = useState<PlayedFilterValue>("all")
+  const playedOnly = play === "played"
+  const neverPlayedOnly = play === "never"
   const {
     q: search,
     game,
@@ -285,6 +288,19 @@ export const ProtonDbTable = ({
   const showDeckLibraryHint =
     collection === "library" && isHighSteamDeckUnknownRate(games)
 
+  const hasFilters =
+    search !== "" ||
+    tierFilter !== "all" ||
+    deckFilter !== "all" ||
+    lowConfidence ||
+    play !== "all"
+  const clearFilters = () => {
+    setLowConfidence(false)
+    setPlay("all")
+    if (tierFilter !== "all") setTierFilter("all")
+    setUrl({ q: "", game: undefined, deck: "all", page: 1 })
+  }
+
   const sortProps = {
     active: sortKey,
     direction: sortDirection,
@@ -293,90 +309,65 @@ export const ProtonDbTable = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <TableFilterToolbar
+        searchRow={
+          <TableSearchExportBar
+            searchId="protondb-search"
+            search={search}
+            pinnedGameAppid={game}
+            ariaLabel="Search games"
+            exportFilename="protondb-export.csv"
+            exportHeaders={[
+              "Name",
+              "AppID",
+              "Playtime",
+              "Tier",
+              "Steam Deck",
+              "Confidence",
+              "Reports",
+              "Checked",
+            ]}
+            exportRows={exportRows}
+            {...createTableSearchHandlers(setUrl)}
+          />
+        }
+        filterRow={
           <div className="flex flex-wrap items-start gap-3">
-            <TableFilterSpacer className="w-full max-w-sm">
-              <TableGameSearchInput
-                id="protondb-search"
-                value={search}
-                pinnedGameAppid={game}
-                aria-label="Search games"
-                onChange={(next) =>
-                  setUrl({ q: next, game: undefined, page: 1 })
-                }
-                onClearPinned={() => setUrl({ q: "", game: undefined, page: 1 })}
-              />
-            </TableFilterSpacer>
-            <TableFilterSpacer>
-              <TableExportMenu
-                filename="protondb-export.csv"
-                headers={[
-                  "Name",
-                  "AppID",
-                  "Playtime",
-                  "Tier",
-                  "Steam Deck",
-                  "Confidence",
-                  "Reports",
-                  "Checked",
-                ]}
-                rows={exportRows}
-              />
-            </TableFilterSpacer>
+            <FilterSelectField
+              id="protondb-tier-filter"
+              title="Compatibility tier"
+              value={tierFilter}
+              onValueChange={(v) =>
+                setTierFilter((v ?? "all") as ProtonChartFilter)
+              }
+              options={FILTER_OPTIONS}
+              className="min-w-[11rem]"
+            />
+            <FilterSelectField
+              id="protondb-deck-filter"
+              title="Steam Deck"
+              value={deckFilter}
+              onValueChange={(v) =>
+                setUrl({ deck: (v ?? "all") as DeckFilter, page: 1 })
+              }
+              options={DECK_FILTER_OPTIONS}
+            />
           </div>
-          <MobileFilters>
-            <div className="flex flex-wrap items-start gap-3">
-              <FilterSelectField
-                id="protondb-tier-filter"
-                title="Compatibility tier"
-                value={tierFilter}
-                onValueChange={(v) =>
-                  setTierFilter((v ?? "all") as ProtonChartFilter)
-                }
-                options={FILTER_OPTIONS}
-                className="min-w-[11rem]"
-              />
-              <FilterSelectField
-                id="protondb-deck-filter"
-                title="Steam Deck"
-                value={deckFilter}
-                onValueChange={(v) =>
-                  setUrl({ deck: (v ?? "all") as DeckFilter, page: 1 })
-                }
-                options={DECK_FILTER_OPTIONS}
-              />
-            </div>
-          </MobileFilters>
-        </div>
-        <CollectionToggle />
-      </div>
-
-      <WishlistEmptyHint />
+        }
+      />
 
       {showDeckLibraryHint ? <DeckUnknownHint /> : null}
 
-      <div className="flex flex-wrap gap-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <PlayedFilter value={play} onValueChange={setPlay} />
         <div className="flex items-center gap-2">
           <Switch id="lc" checked={lowConfidence} onCheckedChange={setLowConfidence} />
           <Label htmlFor="lc">Low confidence</Label>
         </div>
-        <div className="flex items-center gap-2">
-          <Switch id="po" checked={playedOnly} onCheckedChange={setPlayedOnly} />
-          <Label htmlFor="po">Played only</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="npo"
-            checked={neverPlayedOnly}
-            onCheckedChange={setNeverPlayedOnly}
-          />
-          <Label htmlFor="npo">Never played</Label>
-        </div>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Showing {filtered.length} game{filtered.length === 1 ? "" : "s"}
+        Showing {formatCount(filtered.length)} game{filtered.length === 1 ? "" : "s"}
         {tierFilter !== "all" ? ` · ${activeTierLabel}` : ""}
         {deckFilter !== "all" ? ` · ${activeDeckLabel}` : ""}
       </p>
@@ -386,7 +377,7 @@ export const ProtonDbTable = ({
           <TableHeader>
             <TableRow>
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
-              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" align="right" {...sortProps} />
               <SortableHead label="Tier" sortKey="tier" {...sortProps} />
               <TableHead>
                 <span className="inline-flex items-center gap-1">
@@ -395,17 +386,16 @@ export const ProtonDbTable = ({
                 </span>
               </TableHead>
               <TableHead>Confidence</TableHead>
-              <SortableHead label="Reports" sortKey="reports" {...sortProps} />
+              <SortableHead label="Reports" sortKey="reports" align="right" {...sortProps} />
               <TableHead>Checked</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground">
-                  No games match the current filters
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={7}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              />
             ) : (
               paged.map((g) => (
                 <TableRow key={g.appid}>
@@ -426,7 +416,7 @@ export const ProtonDbTable = ({
                       />
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                   </TableCell>
                   <TableCell className="whitespace-normal">
@@ -438,7 +428,11 @@ export const ProtonDbTable = ({
                     />
                   </TableCell>
                   <TableCell>{g.protondb?.confidence ?? "—"}</TableCell>
-                  <TableCell>{g.protondb?.totalReports ?? "—"}</TableCell>
+                  <TableCell className="text-right">
+                    {g.protondb?.totalReports != null
+                      ? formatCount(g.protondb.totalReports)
+                      : "—"}
+                  </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {g.protondb?.lastCheckedAt
                       ? formatDateDisplay(g.protondb.lastCheckedAt)

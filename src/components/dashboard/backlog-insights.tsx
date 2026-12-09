@@ -22,6 +22,7 @@ import {
   getQuickWins,
 } from "@/lib/dashboard/backlog"
 import { formatHltbMinutes } from "@/lib/dashboard/game-detail-display"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { steamReviewScore } from "@/lib/utils/steam-review-score"
 import type { DashboardGame } from "@/types/dashboard"
 
@@ -111,13 +112,13 @@ export const BacklogInsights = () => {
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           title="Never played"
-          value={stats.neverPlayedCount.toLocaleString()}
-          description={`${stats.neverPlayedPercent}% of ${stats.ownedCount.toLocaleString()} owned games`}
+          value={stats.neverPlayedCount}
+          description={`${stats.neverPlayedPercent}% of ${formatCount(stats.ownedCount)} owned games`}
         />
         <StatCard
           title="Hours to clear"
-          value={`${stats.hoursToClear.toLocaleString()}h`}
-          description={`Main story for ${stats.clearableCount.toLocaleString()} unplayed games with HLTB data`}
+          value={`${formatCount(stats.hoursToClear)}h`}
+          description={`Main story for ${formatCount(stats.clearableCount)} unplayed games with HLTB data`}
         />
         <StatCard
           title="At your pace"
@@ -133,26 +134,26 @@ export const BacklogInsights = () => {
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-4">
         <BacklogListCard
           title="Quick wins"
-          description="Unplayed and short — finish in an evening"
+          description="Unplayed and short enough to finish in an evening"
           games={quickWins}
           renderMeta={(game) => formatHltbMinutes(game.hltb?.mainStoryMinutes)}
           emptyMessage="No short unplayed games with HowLongToBeat data yet."
         />
         <BacklogListCard
           title="Almost there"
-          description="High achievement progress — push to 100%"
+          description="More than half the achievements already unlocked"
           games={almostThere}
           renderMeta={(game) => `${game.achievements?.completionPercent ?? 0}%`}
           emptyMessage="No games between 50% and 99% achievement completion."
         />
         <BacklogListCard
           title="Hidden gems"
-          description="Unplayed and loved by players — best of what you own"
+          description="Unplayed games with the best reviews in your library"
           games={hiddenGems}
           renderMeta={(game) =>
             `${steamReviewScore(game.steamspy?.positive, game.steamspy?.negative)?.percent ?? 0}%`
           }
-          emptyMessage="No unplayed games with strong Steam reviews yet — SteamSpy may still be filling in."
+          emptyMessage="No unplayed games with strong Steam reviews yet. SteamSpy may still be filling in."
         />
         <BacklogListCard
           title="Gathering dust"

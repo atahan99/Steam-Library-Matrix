@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/popover"
 import { useSyncStatus } from "@/hooks/use-sync-status"
 import { cn } from "@/lib/utils"
+import { formatCount } from "@/lib/utils/format-playtime"
 
 type DashboardStatusButtonProps = {
   steamid: string
@@ -96,6 +97,31 @@ export const DashboardStatusButton = ({
       ? "text-status-warn"
       : "text-status-ok"
 
+  // Finished sources all read "Done"; only the ones still working are worth a row each.
+  const pendingSources = sources.filter(
+    (source) => source.refreshing || source.percent < 100
+  )
+
+  const renderSourceList = (list: typeof sources) => (
+    <ul className="divide-y divide-border/60 border-y border-border/60">
+      {list.map((source) => (
+        <li
+          key={source.key}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-1.5 text-xs"
+        >
+          <span className="truncate">{source.label}</span>
+          <span className="text-right tabular-nums text-muted-foreground">
+            {source.refreshing
+              ? `Refreshing ${formatCount(source.refreshing.done)}/${formatCount(source.refreshing.total)}`
+              : source.percent >= 100
+                ? "Done"
+                : `${formatCount(source.processed)}/${formatCount(source.total)}`}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <Popover>
       <PopoverTrigger
@@ -146,32 +172,42 @@ export const DashboardStatusButton = ({
 
             {isSyncing && cacheReadyCount > 0 ? (
               <p className="text-xs text-muted-foreground">
-                About {cacheReadyCount.toLocaleString("en-US")} games were already
+                About {formatCount(cacheReadyCount)} games were already
                 in the local database
                 {backgroundRemainingCount > 0
-                  ? `, ${backgroundRemainingCount.toLocaleString("en-US")} still to fetch`
+                  ? `, ${formatCount(backgroundRemainingCount)} still to fetch`
                   : ""}
                 .
               </p>
             ) : null}
 
-            <ul className="divide-y divide-border/60 border-y border-border/60">
-              {sources.map((source) => (
-                <li
-                  key={source.key}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-1.5 text-xs"
-                >
-                  <span className="truncate">{source.label}</span>
-                  <span className="text-right tabular-nums text-muted-foreground">
-                    {source.refreshing
-                      ? `Refreshing ${source.refreshing.done}/${source.refreshing.total}`
-                      : source.percent >= 100
-                        ? "Done"
-                        : `${source.processed}/${source.total}`}
+            {pendingSources.length === 0 ? (
+              <details className="group text-xs">
+                <summary className="flex cursor-pointer list-none justify-between gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span>
+                    {sources.length === 1
+                      ? "The source is up to date"
+                      : `All ${sources.length} sources are up to date`}
                   </span>
-                </li>
-              ))}
-            </ul>
+                  <span className="shrink-0 text-primary group-open:hidden">Show details</span>
+                  <span className="hidden shrink-0 text-primary group-open:inline">Hide details</span>
+                </summary>
+                <div className="mt-2">{renderSourceList(sources)}</div>
+              </details>
+            ) : (
+              <>
+                {renderSourceList(pendingSources)}
+                {sources.length > pendingSources.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    {sources.length - pendingSources.length} other{" "}
+                    {sources.length - pendingSources.length === 1
+                      ? "source is"
+                      : "sources are"}{" "}
+                    up to date.
+                  </p>
+                ) : null}
+              </>
+            )}
           </>
         ) : null}
 

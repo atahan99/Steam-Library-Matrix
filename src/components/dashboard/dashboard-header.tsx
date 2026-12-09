@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { Search } from "lucide-react"
 import { SteamIcon } from "@/components/icons/steam-icon"
@@ -14,7 +14,14 @@ import {
   useGameSearch,
 } from "@/components/dashboard/dashboard-context"
 import { DashboardStatusButton } from "@/components/dashboard/sync-status-indicator"
-import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
+import { formatDateTimeDisplay, formatRelativeTime } from "@/lib/utils/format-datetime"
+
+// A clock that ticks once a minute keeps "4 minutes ago" current without re-rendering more often.
+const currentMinute = () => Math.floor(Date.now() / 60_000)
+const subscribeToMinute = (onTick: () => void) => {
+  const id = window.setInterval(onTick, 60_000)
+  return () => window.clearInterval(id)
+}
 
 export const DashboardHeader = () => {
   const { profile, refreshDashboard } = useDashboard()
@@ -49,6 +56,9 @@ export const DashboardHeader = () => {
     }
   }
 
+  // null on the server and during hydration, so the first client render matches the HTML.
+  const minute = useSyncExternalStore(subscribeToMinute, currentMinute, () => null)
+
   const lastSynced = profile.lastSyncedAt
     ? formatDateTimeDisplay(profile.lastSyncedAt)
     : "Never"
@@ -71,8 +81,19 @@ export const DashboardHeader = () => {
         </Link>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{profile.personaName}</p>
-          <p className="hidden truncate font-mono text-xs tracking-wide text-muted-foreground sm:block">
-            Last synced: {lastSynced}
+          <p className="hidden truncate text-xs text-muted-foreground sm:block">
+            {profile.lastSyncedAt ? (
+              <>
+                Synced{" "}
+                <time dateTime={profile.lastSyncedAt} title={lastSynced}>
+                  {minute === null
+                    ? lastSynced
+                    : formatRelativeTime(profile.lastSyncedAt, new Date(minute * 60_000))}
+                </time>
+              </>
+            ) : (
+              "Not synced yet"
+            )}
           </p>
         </div>
       </div>

@@ -5,10 +5,14 @@ import {
   useDashboardCollection,
   type DashboardCollection,
 } from "@/components/dashboard/dashboard-context"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
+import { SegmentedControl } from "@/components/tables/segmented-control"
 import { filterWishlistBaseGames } from "@/lib/utils/wishlist-base-game"
 import { cn } from "@/lib/utils"
+
+const COLLECTION_OPTIONS: { value: DashboardCollection; label: string }[] = [
+  { value: "library", label: "Library" },
+  { value: "wishlist", label: "Wishlist" },
+]
 
 type CollectionToggleProps = {
   className?: string
@@ -16,53 +20,15 @@ type CollectionToggleProps = {
 
 export const CollectionToggle = ({ className }: CollectionToggleProps) => {
   const { collection, setCollection } = useDashboardCollection()
-  const isWishlist = collection === "wishlist"
-
-  const handleCollectionChange = (next: DashboardCollection) => {
-    setCollection(next)
-  }
-
-  const handleSwitchChange = (checked: boolean) => {
-    handleCollectionChange(checked ? "wishlist" : "library")
-  }
 
   return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-1.5",
-        className
-      )}
-      aria-label="Switch between library and wishlist"
-    >
-      <Label
-        htmlFor="collection-toggle"
-        className={cn(
-          "cursor-pointer text-sm font-medium",
-          !isWishlist ? "text-foreground" : "text-muted-foreground"
-        )}
-        onClick={() => handleCollectionChange("library")}
-      >
-        Library
-      </Label>
-      <Switch
-        id="collection-toggle"
-        checked={isWishlist}
-        onCheckedChange={handleSwitchChange}
-        aria-label={
-          isWishlist ? "Showing wishlist, switch to library" : "Showing library, switch to wishlist"
-        }
-      />
-      <Label
-        htmlFor="collection-toggle"
-        className={cn(
-          "cursor-pointer text-sm font-medium",
-          isWishlist ? "text-foreground" : "text-muted-foreground"
-        )}
-        onClick={() => handleCollectionChange("wishlist")}
-      >
-        Wishlist
-      </Label>
-    </div>
+    <SegmentedControl
+      label="Collection"
+      value={collection}
+      options={COLLECTION_OPTIONS}
+      onValueChange={setCollection}
+      className={cn("w-auto shrink-0", className)}
+    />
   )
 }
 

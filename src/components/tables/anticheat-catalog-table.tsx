@@ -35,6 +35,7 @@ import {
   toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { sanitizeSearchQuery } from "@/lib/utils/sanitize-text-input"
 
 type CatalogRow = {
@@ -282,9 +283,9 @@ export const AnticheatCatalogTable = () => {
         ) : (
           <>
             <span className="font-medium text-foreground">
-              {rangeStart}–{rangeEnd}
+              {formatCount(rangeStart)}–{formatCount(rangeEnd)}
             </span>{" "}
-            of {total.toLocaleString()} in {CATALOG_SOURCES.find((s) => s.value === source)?.label}
+            of {formatCount(total)} in {CATALOG_SOURCES.find((s) => s.value === source)?.label}
             {source === "awacy" && linuxStatus !== "all"
               ? ` · filtered to ${linuxStatus} on this page`
               : null}

@@ -11,26 +11,18 @@ import {
 import { SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import { useAppTheme } from "@/components/theme/theme-provider"
 import { THEMES, type ThemeId } from "@/lib/theme/themes"
-import { cn } from "@/lib/utils"
 
-const ThemeSwatch = ({
-  primary,
-  accent,
-  className,
-}: {
-  primary: string
-  accent: string
-  className?: string
-}) => (
+// The generated CSS scopes each theme's tokens to [data-theme-preview], so the swatch
+// needs no inline colours: background, primary and a chart colour of that theme.
+const ThemeSwatch = ({ id }: { id: ThemeId }) => (
   <span
-    className={cn(
-      "inline-flex size-3.5 shrink-0 overflow-hidden rounded-sm ring-1 ring-border",
-      className
-    )}
+    data-theme-preview={id}
+    className="inline-flex h-3.5 w-7 shrink-0 overflow-hidden rounded-sm ring-1 ring-foreground/25"
     aria-hidden
   >
-    <span className="h-full w-1/2" style={{ background: primary }} />
-    <span className="h-full w-1/2" style={{ background: accent }} />
+    <span className="h-full flex-1 bg-background" />
+    <span className="h-full flex-1 bg-primary" />
+    <span className="h-full flex-1 bg-chart-2" />
   </span>
 )
 
@@ -59,7 +51,7 @@ export const ThemeSelector = () => {
             {THEMES.map((t) => (
               <SelectItem key={t.id} value={t.id}>
                 <span className="flex items-center gap-2">
-                  <ThemeSwatch primary={t.primary} accent={t.accent} />
+                  <ThemeSwatch id={t.id} />
                   <span>{t.label}</span>
                 </span>
               </SelectItem>
@@ -81,7 +73,7 @@ export const ThemeSelector = () => {
         >
           <SelectValue>
             <span className="flex items-center gap-2">
-              <ThemeSwatch primary={theme.primary} accent={theme.accent} />
+              <ThemeSwatch id={theme.id} />
               <span>{theme.label}</span>
             </span>
           </SelectValue>
@@ -90,7 +82,7 @@ export const ThemeSelector = () => {
           {THEMES.map((t) => (
             <SelectItem key={t.id} value={t.id}>
               <span className="flex items-center gap-2">
-                <ThemeSwatch primary={t.primary} accent={t.accent} />
+                <ThemeSwatch id={t.id} />
                 <span>{t.label}</span>
               </span>
             </SelectItem>

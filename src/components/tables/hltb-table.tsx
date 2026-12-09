@@ -9,10 +9,6 @@ import {
   type BaseTableUrlFields,
 } from "@/lib/dashboard/table-url-params"
 import { useTableGames } from "@/hooks/use-table-games"
-import {
-  CollectionToggle,
-  WishlistEmptyHint,
-} from "@/components/tables/collection-toggle"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
@@ -33,11 +29,17 @@ import {
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
 import { SourceLink } from "@/components/tables/source-link"
-import { TableExportMenu } from "@/components/tables/table-export-button"
-import { TableFilterSpacer } from "@/components/tables/table-filter-field"
-import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
+import {
+  createTableSearchHandlers,
+  TableFilterToolbar,
+  TableSearchExportBar,
+} from "@/components/tables/table-filter-toolbar"
+import {
+  PlayedFilter,
+  type PlayedFilterValue,
+} from "@/components/tables/played-filter"
 import { SortableHead } from "@/components/tables/sortable-head"
-import { MobileFilters } from "@/components/tables/mobile-filters"
 import type { DashboardGame } from "@/types/dashboard"
 import { classifyHltbLookupOutcome } from "@/lib/enrichment/hltb-lookup-outcome"
 
@@ -170,7 +172,7 @@ export const HltbTable = () => {
   const games = useTableGames()
   const { openGameDetail } = useGameDetail()
   const [url, setUrl] = useDashboardTableParams(parseHltbUrl, serializeHltbUrl)
-  const [notPlayedOnly, setNotPlayedOnly] = useState(false)
+  const [play, setPlay] = useState<PlayedFilterValue>("all")
   const [possiblyBeaten, setPossiblyBeaten] = useState(false)
   const [lowConfidenceOnly, setLowConfidenceOnly] = useState(false)
   const [lengthFilter, setLengthFilter] = useState("all")
@@ -188,7 +190,8 @@ export const HltbTable = () => {
     return games
       .filter((g) => g.name.toLowerCase().includes(search.toLowerCase()))
       .filter((g) => !missingOnly || !g.hltb?.mainStoryMinutes)
-      .filter((g) => !notPlayedOnly || g.playtimeForeverMinutes === 0)
+      .filter((g) => play !== "played" || g.playtimeForeverMinutes > 0)
+      .filter((g) => play !== "never" || g.playtimeForeverMinutes === 0)
       .filter((g) => {
         if (!possiblyBeaten) return true
         const main = g.hltb?.mainStoryMinutes ?? 0
@@ -210,7 +213,7 @@ export const HltbTable = () => {
     games,
     search,
     missingOnly,
-    notPlayedOnly,
+    play,
     possiblyBeaten,
     lowConfidenceOnly,
     lengthFilter,
@@ -250,6 +253,21 @@ export const HltbTable = () => {
     safePage * pageSize
   )
 
+  const hasFilters =
+    search !== "" ||
+    missingOnly ||
+    play !== "all" ||
+    possiblyBeaten ||
+    lowConfidenceOnly ||
+    lengthFilter !== "all"
+  const clearFilters = () => {
+    setPlay("all")
+    setPossiblyBeaten(false)
+    setLowConfidenceOnly(false)
+    setLengthFilter("all")
+    setUrl({ q: "", game: undefined, missing: false, page: 1 })
+  }
+
   const sortProps = {
     active: sortKey,
     direction: sortDirection,
@@ -258,59 +276,46 @@ export const HltbTable = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-start gap-3">
-            <TableFilterSpacer className="w-full max-w-sm">
-              <TableGameSearchInput
-                value={search}
-                pinnedGameAppid={game}
-                onChange={(next) =>
-                  setUrl({ q: next, game: undefined, page: 1 })
-                }
-                onClearPinned={() => setUrl({ q: "", game: undefined, page: 1 })}
-              />
-            </TableFilterSpacer>
-            <TableFilterSpacer>
-              <TableExportMenu
-                filename="hltb-export.csv"
-                headers={[
-                  "Name",
-                  "AppID",
-                  "User playtime",
-                  "Main story",
-                  "Main + extra",
-                  "Completionist",
-                  "All styles",
-                  "Confidence",
-                ]}
-                rows={exportRows}
-              />
-            </TableFilterSpacer>
+      <TableFilterToolbar
+        searchRow={
+          <TableSearchExportBar
+            search={search}
+            pinnedGameAppid={game}
+            exportFilename="hltb-export.csv"
+            exportHeaders={[
+              "Name",
+              "AppID",
+              "User playtime",
+              "Main story",
+              "Main + extra",
+              "Completionist",
+              "All styles",
+              "Confidence",
+            ]}
+            exportRows={exportRows}
+            {...createTableSearchHandlers(setUrl)}
+          />
+        }
+        filterRow={
+          <div className="flex flex-wrap items-start gap-3 md:flex-nowrap">
+            <FilterSelectField
+              id="hltb-length-filter"
+              title="Length"
+              value={lengthFilter}
+              onValueChange={(v) => setLengthFilter(v ?? "all")}
+              options={[
+                { value: "all", label: "All lengths" },
+                { value: "short", label: "Short (<10h)" },
+                { value: "medium", label: "Medium (10–40h)" },
+                { value: "long", label: "Long (40h+)" },
+              ]}
+            />
           </div>
-          <MobileFilters>
-            <div className="flex flex-wrap items-start gap-3 md:flex-nowrap">
-              <FilterSelectField
-                id="hltb-length-filter"
-                title="Length"
-                value={lengthFilter}
-                onValueChange={(v) => setLengthFilter(v ?? "all")}
-                options={[
-                  { value: "all", label: "All lengths" },
-                  { value: "short", label: "Short (<10h)" },
-                  { value: "medium", label: "Medium (10–40h)" },
-                  { value: "long", label: "Long (40h+)" },
-                ]}
-              />
-            </div>
-          </MobileFilters>
-        </div>
-        <CollectionToggle />
-      </div>
+        }
+      />
 
-      <WishlistEmptyHint />
-
-      <div className="flex flex-wrap gap-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <PlayedFilter value={play} onValueChange={setPlay} />
         <div className="flex items-center gap-2">
           <Switch
             id="mh"
@@ -318,10 +323,6 @@ export const HltbTable = () => {
             onCheckedChange={(checked) => setUrl({ missing: checked, page: 1 })}
           />
           <Label htmlFor="mh">Missing HLTB only</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch id="np" checked={notPlayedOnly} onCheckedChange={setNotPlayedOnly} />
-          <Label htmlFor="np">Not played only</Label>
         </div>
         <div className="flex items-center gap-2">
           <Switch id="pb" checked={possiblyBeaten} onCheckedChange={setPossiblyBeaten} />
@@ -338,25 +339,21 @@ export const HltbTable = () => {
           <TableHeader>
             <TableRow>
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
-              <SortableHead label="User playtime" sortKey="playtime" {...sortProps} />
-              <SortableHead label="Main story" sortKey="mainStory" {...sortProps} />
-              <SortableHead label="Main + extra" sortKey="mainExtra" {...sortProps} />
-              <SortableHead label="Completionist" sortKey="completionist" {...sortProps} />
-              <TableHead>All styles</TableHead>
-              <TableHead>Δ vs main</TableHead>
-              <SortableHead label="Confidence" sortKey="confidence" {...sortProps} />
+              <SortableHead label="User playtime" sortKey="playtime" align="right" {...sortProps} />
+              <SortableHead label="Main story" sortKey="mainStory" align="right" {...sortProps} />
+              <SortableHead label="Main + extra" sortKey="mainExtra" align="right" {...sortProps} />
+              <SortableHead label="Completionist" sortKey="completionist" align="right" {...sortProps} />
+              <TableHead className="text-right">All styles</TableHead>
+              <TableHead className="text-right">Δ vs main</TableHead>
+              <SortableHead label="Confidence" sortKey="confidence" align="right" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={8}
-                  className="text-center text-muted-foreground"
-                >
-                  No games match the current filters
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={8}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              />
             ) : (
               paged.map((g) => {
               const main = g.hltb?.mainStoryMinutes
@@ -388,17 +385,18 @@ export const HltbTable = () => {
                           </p>
                         ) : null}
                       </div>
-                      <SourceLink href={g.hltb?.sourceUrl} label="HowLongToBeat" source="hltb" />
+                      {/* No `source`: the HLTB favicon is a white "H" on black and reads as a white block at 14px. */}
+                      <SourceLink href={g.hltb?.sourceUrl} label="Open on HowLongToBeat" />
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     {g.playtimeForeverMinutes > 0 ? (
                       <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                     ) : (
                       <span className="text-muted-foreground">Not played</span>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     {main ? formatPlaytime(main) : <HltbMissing game={g} />}
                   </TableCell>
                   {[
@@ -406,14 +404,14 @@ export const HltbTable = () => {
                     g.hltb?.completionistMinutes,
                     g.hltb?.allStylesMinutes,
                   ].map((minutes, i) => (
-                    <TableCell key={i}>
+                    <TableCell key={i} className="text-right">
                       {minutes ? formatPlaytime(minutes) : g.hltb?.hltbId ? <HltbMissing game={g} /> : "—"}
                     </TableCell>
                   ))}
-                  <TableCell>
+                  <TableCell className="text-right">
                     {diff !== null ? formatPlaytime(Math.abs(diff)) : "—"}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     {g.hltb?.matchConfidence !== undefined ? (
                       low ? (
                         <Badge variant="destructive">

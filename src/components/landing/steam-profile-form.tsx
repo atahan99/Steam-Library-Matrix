@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { NeonGradientCard } from "@/components/ui/neon-gradient-card"
 import { validateSteamProfileInput } from "@/lib/steam/parse-steam-input"
 import { sanitizeSteamProfileInputDraft } from "@/lib/utils/sanitize-text-input"
 import { setActiveSteamid } from "@/lib/session/active-profile"
@@ -95,15 +94,7 @@ export const SteamProfileForm = () => {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <NeonGradientCard
-        className="w-full"
-        borderSize={3}
-        borderRadius={12}
-        neonColors={{
-          firstColor: "oklch(0.72 0.31 341)",
-          secondColor: "oklch(0.82 0.19 195)",
-        }}
-      >
+      <Card className="w-full ring-1 ring-primary/40">
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
@@ -153,7 +144,7 @@ export const SteamProfileForm = () => {
             </p>
           ) : null}
         </CardContent>
-      </NeonGradientCard>
+      </Card>
 
       <Card
         role="note"

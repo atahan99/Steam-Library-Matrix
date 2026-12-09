@@ -3,6 +3,8 @@ export const runtime = "nodejs"
 const EMBED_WORKER_GLOBAL_KEY = "__slm_embed_job_worker__"
 
 export const register = async () => {
+  // Next also compiles this file for the Edge runtime, where the worker's Node APIs do not exist.
+  if (process.env.NEXT_RUNTIME !== "nodejs") return
   if (process.env.SLM_EMBED_JOB_WORKER !== "true") return
 
   const globalState = globalThis as typeof globalThis & {

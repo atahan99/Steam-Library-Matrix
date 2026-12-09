@@ -12,12 +12,12 @@ export const AppFooter = ({ className }: AppFooterProps) => {
     <footer
       role="contentinfo"
       className={cn(
-        "flex flex-col items-center justify-center gap-1 px-4 py-4 text-center text-xs text-muted-foreground md:px-6",
+        // Centred on the standalone pages; inside the dashboard it lines up with the page content.
+        "flex items-center justify-center gap-1 px-4 py-4 text-xs text-muted-foreground md:px-6 [[data-slot=sidebar-inset]_&]:justify-start",
         className
       )}
     >
-      <span className="font-medium text-foreground/90">{APP_NAME}</span>
-      <span>© {year}</span>
+      {APP_NAME} © {year}
     </footer>
   )
 }

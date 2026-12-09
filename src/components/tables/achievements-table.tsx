@@ -32,12 +32,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
-import { formatPlaytime } from "@/lib/utils/format-playtime"
+import { formatCount, formatPlaytime } from "@/lib/utils/format-playtime"
 import { GameCell } from "@/components/tables/game-cell"
 import {
   TABLE_GAME_COLUMN_CELL_CLASS,
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
 import { SortableHead } from "@/components/tables/sortable-head"
 import {
   getSafeTablePage,
@@ -261,6 +262,10 @@ export const AchievementsTable = () => {
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const hasFilters = search !== "" || completion !== "all" || near || never
+  const clearFilters = () =>
+    setUrl({ q: "", game: undefined, completion: "all", near: false, never: false, page: 1 })
+
   const sortProps = {
     active: sortKey,
     direction: sortDirection,
@@ -331,22 +336,18 @@ export const AchievementsTable = () => {
           <TableHeader>
             <TableRow>
               <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
-              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
-              <SortableHead label="Unlocked" sortKey="unlocked" {...sortProps} />
-              <SortableHead label="Total" sortKey="total" {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" align="right" {...sortProps} />
+              <SortableHead label="Unlocked" sortKey="unlocked" align="right" {...sortProps} />
+              <SortableHead label="Total" sortKey="total" align="right" {...sortProps} />
               <SortableHead label="Completion" sortKey="completion" className="min-w-[10rem]" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="text-center text-muted-foreground"
-                >
-                  No games match the current filters
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={5}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              />
             ) : (
               paged.map((g) => {
                 const trackable = isTrackable(g)
@@ -373,18 +374,18 @@ export const AchievementsTable = () => {
                         onOpenDetail={openGameDetail}
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       {g.playtimeForeverMinutes > 0 ? (
                         <PlaytimeBadge minutes={g.playtimeForeverMinutes} />
                       ) : (
                         "Not played"
                       )}
                     </TableCell>
-                    <TableCell className="tabular-nums">
-                      {achievements?.unlockedCount ?? "—"}
+                    <TableCell className="text-right">
+                      {achievements ? formatCount(achievements.unlockedCount) : "—"}
                     </TableCell>
-                    <TableCell className="tabular-nums">
-                      {achievements?.totalCount ?? "—"}
+                    <TableCell className="text-right">
+                      {achievements ? formatCount(achievements.totalCount) : "—"}
                     </TableCell>
                     <TableCell>
                       {percent === undefined ? (

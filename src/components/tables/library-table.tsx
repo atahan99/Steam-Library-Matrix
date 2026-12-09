@@ -10,11 +10,14 @@ import {
 import { FilterSelectField } from "@/components/tables/filter-select-field"
 import { GenreMultiSelect } from "@/components/tables/genre-multi-select"
 import { OsSupportMultiSelect } from "@/components/tables/os-support-multi-select"
-import { TableExportMenu } from "@/components/tables/table-export-button"
-import { TableFilterSpacer } from "@/components/tables/table-filter-field"
-import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
+import { TableEmptyRow } from "@/components/tables/table-empty-row"
+import {
+  createTableSearchHandlers,
+  TableFilterToolbar,
+  TableSearchExportBar,
+} from "@/components/tables/table-filter-toolbar"
+import { SegmentedControl } from "@/components/tables/segmented-control"
 import { SortableHead } from "@/components/tables/sortable-head"
-import { MobileFilters } from "@/components/tables/mobile-filters"
 import { useGameDetail } from "@/components/dashboard/dashboard-context"
 import { useDashboardTableParams } from "@/hooks/use-dashboard-table-params"
 import { useTableGames } from "@/hooks/use-table-games"
@@ -27,13 +30,8 @@ import {
   type BaseTableUrlFields,
   type LibraryPlayFilter,
 } from "@/lib/dashboard/table-url-params"
-import {
-  CollectionToggle,
-  WishlistEmptyHint,
-} from "@/components/tables/collection-toggle"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
 import { OsSupportIcons } from "@/components/tables/os-support-icons"
-import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -249,6 +247,15 @@ export const LibraryTable = ({
     safePage * pageSize
   )
 
+  const hasFilters =
+    search !== "" ||
+    play !== "all" ||
+    typeFilter !== "all" ||
+    selectedGenres.length > 0 ||
+    selectedOs.length > 0
+  const clearFilters = () =>
+    setUrl({ q: "", game: undefined, play: "all", type: "all", genres: [], os: [], page: 1 })
+
   const sortProps = {
     active: sortKey,
     direction: sortDirection,
@@ -257,87 +264,61 @@ export const LibraryTable = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <TableFilterToolbar
+        hideCollectionToggle={hideCollectionToggle}
+        searchRow={
+          <TableSearchExportBar
+            search={search}
+            pinnedGameAppid={game}
+            exportFilename="library-export.csv"
+            exportHeaders={[
+              "Name",
+              "AppID",
+              "Total playtime",
+              "Recent playtime",
+              "Windows",
+              "Linux",
+              "Mac",
+              "Reviews",
+              "Synced",
+            ]}
+            exportRows={exportRows}
+            {...createTableSearchHandlers(setUrl)}
+          />
+        }
+        filterRow={
           <div className="flex flex-wrap items-start gap-3">
-            <TableFilterSpacer className="w-full max-w-sm">
-              <TableGameSearchInput
-                value={search}
-                pinnedGameAppid={game}
-                onChange={(next) =>
-                  setUrl({ q: next, game: undefined, page: 1 })
-                }
-                onClearPinned={() => setUrl({ q: "", game: undefined, page: 1 })}
-              />
-            </TableFilterSpacer>
-            <TableFilterSpacer>
-              <TableExportMenu
-                filename="library-export.csv"
-                headers={[
-                  "Name",
-                  "AppID",
-                  "Total playtime",
-                  "Recent playtime",
-                  "Windows",
-                  "Linux",
-                  "Mac",
-                  "Reviews",
-                  "Synced",
-                ]}
-                rows={exportRows}
-              />
-            </TableFilterSpacer>
+            <GenreMultiSelect
+              options={genreOptions}
+              selected={selectedGenres}
+              onSelectedChange={(genres) => setUrl({ genres, page: 1 })}
+            />
+            <OsSupportMultiSelect
+              selected={selectedOs}
+              onSelectedChange={(platforms) => setUrl({ os: platforms, page: 1 })}
+            />
+            <FilterSelectField
+              id={`${idPrefix}-type`}
+              title="Type"
+              value={typeFilter}
+              options={LIBRARY_TYPE_OPTIONS}
+              onValueChange={(next) =>
+                setUrl({
+                  type: parseLibraryTypeFilter(next),
+                  page: 1,
+                })
+              }
+            />
           </div>
-          <MobileFilters>
-            <div className="flex flex-wrap items-start gap-3">
-              <GenreMultiSelect
-                options={genreOptions}
-                selected={selectedGenres}
-                onSelectedChange={(genres) => setUrl({ genres, page: 1 })}
-              />
-              <OsSupportMultiSelect
-                selected={selectedOs}
-                onSelectedChange={(platforms) => setUrl({ os: platforms, page: 1 })}
-              />
-              <FilterSelectField
-                id={`${idPrefix}-type`}
-                title="Type"
-                value={typeFilter}
-                options={LIBRARY_TYPE_OPTIONS}
-                onValueChange={(next) =>
-                  setUrl({
-                    type: parseLibraryTypeFilter(next),
-                    page: 1,
-                  })
-                }
-              />
-            </div>
-          </MobileFilters>
-        </div>
-        {hideCollectionToggle ? null : <CollectionToggle />}
-      </div>
+        }
+      />
 
-      {hideCollectionToggle ? null : <WishlistEmptyHint />}
-
-      <div
-        role="group"
-        aria-label="Play state"
-        className="inline-flex w-full flex-wrap gap-1 self-start rounded-lg border border-border bg-muted/50 p-1 sm:w-auto"
-      >
-        {PLAY_FILTER_OPTIONS.map((option) => (
-          <Button
-            key={option.value}
-            type="button"
-            size="sm"
-            variant={play === option.value ? "default" : "ghost"}
-            aria-pressed={play === option.value}
-            className="min-w-0 flex-1 sm:flex-none"
-            onClick={() => setUrl({ play: option.value, page: 1 })}
-          >
-            {option.label}
-          </Button>
-        ))}
-      </div>
+      <SegmentedControl
+        label="Play state"
+        value={play}
+        options={PLAY_FILTER_OPTIONS}
+        onValueChange={(next) => setUrl({ play: next, page: 1 })}
+      />
 
       <div className="rounded-lg border border-border">
         <Table>
@@ -367,14 +348,12 @@ export const LibraryTable = ({
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="text-center text-muted-foreground"
-                >
-                  {emptyMessage}
-                </TableCell>
-              </TableRow>
+              <TableEmptyRow
+                colSpan={5}
+                onClearFilters={hasFilters ? clearFilters : undefined}
+              >
+                {emptyMessage}
+              </TableEmptyRow>
             ) : (
               paged.map((game) => (
                 <TableRow key={game.appid}>

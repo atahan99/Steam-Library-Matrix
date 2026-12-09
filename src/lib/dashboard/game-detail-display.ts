@@ -19,3 +19,16 @@ export const getVrDetailDisplay = (
   if (steamDetails?.vrSupported === true) return "vr-supported"
   return "no-vr"
 }
+
+/** Plain words for the dialog's VR row; "No" is an answer, not an error. */
+export const VR_DETAIL_LABELS: Record<VrDetailDisplay, string> = {
+  "vr-only": "VR only",
+  "vr-supported": "Yes",
+  "no-vr": "No",
+}
+
+export const DETAIL_TAG_LIMIT = 8
+
+/** The tags to show: the first few until the reader asks for all of them. */
+export const visibleDetailTags = (tags: string[], showAll: boolean): string[] =>
+  showAll ? tags : tags.slice(0, DETAIL_TAG_LIMIT)

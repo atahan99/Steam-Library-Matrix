@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 export const tableFilterLabelClassName =
-  "block text-center text-xs font-medium leading-none text-muted-foreground"
+  "block text-xs font-medium leading-none text-muted-foreground"
 
 export const tableFilterFieldClassName = "flex min-w-[9rem] flex-col gap-1"
 

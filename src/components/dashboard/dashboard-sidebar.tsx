@@ -24,7 +24,6 @@ import {
 import { AppLogo } from "@/components/icons/app-logo"
 import { ThemeSelector } from "@/components/theme/theme-selector"
 import { clearActiveSteamid } from "@/lib/session/active-profile"
-import { cn } from "@/lib/utils"
 
 const renderNavItems = (
   items: DashboardNavItem[],
@@ -42,10 +41,6 @@ const renderNavItems = (
           render={<Link href={href} />}
           isActive={isActive}
           tooltip={item.title}
-          className={cn(
-            isActive &&
-              "sidebar-nav-active bg-sidebar-accent text-sidebar-accent-foreground"
-          )}
         >
           <DashboardNavIcon item={item} />
           <span>{item.title}</span>
@@ -86,7 +81,9 @@ export const DashboardSidebar = ({ steamid }: { steamid: string }) => {
             </nav>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarMenu className="p-2">
+      </SidebarContent>
+      <SidebarFooter className="border-t border-sidebar-border">
+        <SidebarMenu>
           <ThemeSelector />
           <SidebarMenuItem>
             <SidebarMenuButton onClick={handleLogout} tooltip="Switch profile">
@@ -96,8 +93,7 @@ export const DashboardSidebar = ({ steamid }: { steamid: string }) => {
           </SidebarMenuItem>
           {renderNavItems(dashboardFooterNavItems, base, pathname)}
         </SidebarMenu>
-      </SidebarContent>
-      <SidebarFooter className="min-h-12 border-t border-sidebar-border" />
+      </SidebarFooter>
     </Sidebar>
   )
 }

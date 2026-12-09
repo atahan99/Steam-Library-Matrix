@@ -16,6 +16,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 
+import { formatCount } from "@/lib/utils/format-playtime"
+
 export const TABLE_PAGE_SIZE_OPTIONS = [10, 25, 50] as const
 export type TablePageSize = (typeof TABLE_PAGE_SIZE_OPTIONS)[number]
 export const DEFAULT_TABLE_PAGE_SIZE: TablePageSize = 25
@@ -56,9 +58,7 @@ export const TablePaginationFooter = ({
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-sm text-muted-foreground">
-        {filteredCount === 0
-          ? "0 of 0 row(s)"
-          : `${rangeStart}–${rangeEnd} of ${filteredCount} row(s)`}
+        {formatTableRange(rangeStart, rangeEnd, filteredCount)}
       </span>
       <div className="flex flex-wrap items-center gap-4 sm:justify-end">
         <div className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export const TablePaginationFooter = ({
           </Select>
         </div>
         <span className="text-sm text-muted-foreground">
-          Page {safePage} of {totalPages}
+          Page {formatCount(safePage)} of {formatCount(totalPages)}
         </span>
         <Pagination className="mx-0 w-auto justify-end">
           <PaginationContent>
@@ -130,3 +130,13 @@ export const getSafeTablePage = (
   const totalPages = Math.max(1, Math.ceil(filteredCount / pageSize))
   return Math.min(page, totalPages)
 }
+
+/** Footer summary: "1–25 of 1,015 games", "1–1 of 1 game", or "No games" when empty. */
+export const formatTableRange = (
+  rangeStart: number,
+  rangeEnd: number,
+  total: number
+): string =>
+  total === 0
+    ? "No games"
+    : `${formatCount(rangeStart)}–${formatCount(rangeEnd)} of ${formatCount(total)} ${total === 1 ? "game" : "games"}`

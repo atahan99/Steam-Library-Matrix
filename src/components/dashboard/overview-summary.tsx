@@ -8,6 +8,7 @@ import { ProfileOverviewHero } from "@/components/dashboard/profile-overview-her
 import { OverviewMetrics } from "@/components/dashboard/overview-metrics"
 import { PlaytimeRankedBars } from "@/components/dashboard/playtime-ranked-bars"
 import { buildPlaytimeRankData } from "@/lib/dashboard/chart-data"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { isListedInAwacy } from "@/lib/anticheat/stats"
 import { isUnreleasedGame } from "@/lib/utils/parse-release-date"
 import { filterWishlistBaseGames } from "@/lib/utils/wishlist-base-game"
@@ -38,6 +39,9 @@ export const OverviewSummary = ({ steamid }: { steamid: string }) => {
     [games]
   )
 
+  // A short list must not claim to be a top ten.
+  const fewRecent = topRecent.length < 3
+
   const missingHltb = games.filter((g) => !g.hltb?.mainStoryMinutes).length
   const missingProtonLibrary = games.filter(missingProtonForGame).length
   const missingProtonWishlist = filterWishlistBaseGames(wishlistGames).filter(
@@ -52,9 +56,9 @@ export const OverviewSummary = ({ steamid }: { steamid: string }) => {
   const base = `/dashboard/${steamid}`
 
   const enrichmentTeaser = [
-    `${missingDetails} app details`,
-    `${missingHltb} HLTB`,
-    `${missingProtonLibrary + missingProtonWishlist} ProtonDB`,
+    `${formatCount(missingDetails)} app details`,
+    `${formatCount(missingHltb)} HLTB`,
+    `${formatCount(missingProtonLibrary + missingProtonWishlist)} ProtonDB`,
   ].join(" · ")
 
   return (
@@ -63,23 +67,24 @@ export const OverviewSummary = ({ steamid }: { steamid: string }) => {
       <OverviewMetrics />
 
       <div className="flex flex-col gap-4">
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <PlaytimeRankedBars
             title="Top 10 most played"
             description="All-time playtime"
             data={topPlayed}
             emptyMessage="No playtime recorded yet"
-            className="h-full"
           />
           <PlaytimeRankedBars
-            title="Top 10 recently played"
-            description="Last two weeks"
+            title={fewRecent ? "Recently played" : "Top 10 recently played"}
+            description={
+              fewRecent
+                ? `${topRecent.length} ${topRecent.length === 1 ? "game" : "games"} in the last two weeks`
+                : "Last two weeks"
+            }
             data={topRecent}
             emptyMessage="No recent playtime in the last two weeks"
-            className="h-full"
           />
         </div>
-
       </div>
 
       <details className="group overflow-hidden rounded-xl bg-card text-sm text-card-foreground ring-1 ring-foreground/10">
@@ -96,16 +101,17 @@ export const OverviewSummary = ({ steamid }: { steamid: string }) => {
           />
         </summary>
         <div className="flex flex-col gap-2 border-t border-border/60 px-4 pb-4 pt-3 text-sm">
-          <p>Steam app details missing: {missingDetails}</p>
-          <p>HowLongToBeat missing: {missingHltb}</p>
+          <p>Steam app details missing: {formatCount(missingDetails)}</p>
+          <p>HowLongToBeat missing: {formatCount(missingHltb)}</p>
           <p>
-            ProtonDB missing: {missingProtonLibrary + missingProtonWishlist} (library{" "}
-            {missingProtonLibrary} · wishlist {missingProtonWishlist})
+            ProtonDB missing: {formatCount(missingProtonLibrary + missingProtonWishlist)}{" "}
+            (library {formatCount(missingProtonLibrary)} · wishlist{" "}
+            {formatCount(missingProtonWishlist)})
           </p>
           {unreleasedTotal > 0 ? (
-            <p>Not yet released (ProtonDB skipped): {unreleasedTotal}</p>
+            <p>Not yet released (ProtonDB skipped): {formatCount(unreleasedTotal)}</p>
           ) : null}
-          <p>Anti-cheat not listed (AWACY): {notListedAwacy}</p>
+          <p>Anti-cheat not listed (AWACY): {formatCount(notListedAwacy)}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Link
               href={`${base}/library`}

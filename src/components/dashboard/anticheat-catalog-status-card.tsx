@@ -11,6 +11,7 @@ import {
   LEVVVEL_KERNEL_URL,
 } from "@/lib/anticheat/anticheat-types"
 import { DENUVO_CURATOR_URL } from "@/lib/steam/denuvo-curator-constants"
+import { formatCount } from "@/lib/utils/format-playtime"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 
 const uniqueEnrichGames = (games: DashboardGame[], wishlistGames: DashboardGame[]) => {
@@ -188,32 +189,34 @@ export const AnticheatCatalogStatusCard = ({
           link) on Data Status.
         </p>
         <p>
-          Profile Denuvo Anti-Tamper: detected {denuvoProfileCounts.detected} ·
-          possible {denuvoProfileCounts.possible} · unknown{" "}
-          {denuvoProfileCounts.unknown} · confirmed absent{" "}
-          {denuvoProfileCounts.confirmedAbsent} · not checked{" "}
-          {denuvoProfileCounts.notChecked} (of {denuvoProfileCounts.total} games)
+          Profile Denuvo Anti-Tamper: detected{" "}
+          {formatCount(denuvoProfileCounts.detected)} · possible{" "}
+          {formatCount(denuvoProfileCounts.possible)} · unknown{" "}
+          {formatCount(denuvoProfileCounts.unknown)} · confirmed absent{" "}
+          {formatCount(denuvoProfileCounts.confirmedAbsent)} · not checked{" "}
+          {formatCount(denuvoProfileCounts.notChecked)} (of{" "}
+          {formatCount(denuvoProfileCounts.total)} games)
         </p>
         <p>
           Last synced:{" "}
           {lastSyncedAt ? formatDateTimeDisplay(lastSyncedAt) : "—"}
         </p>
         <p>
-          {(catalog?.awacyCount ?? 0).toLocaleString("en-US")} games in AWACY ·{" "}
+          {formatCount(catalog?.awacyCount ?? 0)} games in AWACY ·{" "}
           {levvvelEnabled
-            ? `${(catalog?.levvvelCount ?? 0).toLocaleString("en-US")} in Levvvel · `
+            ? `${formatCount(catalog?.levvvelCount ?? 0)} in Levvvel · `
             : null}
-          {(catalog?.denuvoAntiTamperCount ?? 0).toLocaleString("en-US")} in the
+          {formatCount(catalog?.denuvoAntiTamperCount ?? 0)} in the
           Denuvo Anti-Tamper list
         </p>
         {levvvelEnabled && catalog?.levvvelComplete === false ? (
           <p className="text-status-warn">
-            Levvvel catalog may be incomplete — try refresh again.
+            Levvvel catalog may be incomplete. Try refreshing again.
           </p>
         ) : null}
         {catalog?.denuvoAntiTamperComplete === false ? (
           <p className="text-status-warn">
-            Denuvo Anti-Tamper catalog may be incomplete — try refresh again.
+            Denuvo Anti-Tamper catalog may be incomplete. Try refreshing again.
           </p>
         ) : null}
         {catalog?.errorMessage ? (
