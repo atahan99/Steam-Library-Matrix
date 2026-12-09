@@ -7,14 +7,14 @@ type StatCardProps = {
 }
 
 export const StatCard = ({ title, value, description }: StatCardProps) => (
-  <Card>
-    <CardHeader className="pb-2">
+  <Card size="sm" className="gap-1">
+    <CardHeader>
       <CardTitle className="text-sm font-medium text-muted-foreground">
         {title}
       </CardTitle>
     </CardHeader>
     <CardContent>
-      <p className="text-2xl font-semibold text-primary">{value}</p>
+      <p className="text-2xl font-semibold tabular-nums">{value}</p>
       {description ? (
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       ) : null}

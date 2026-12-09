@@ -6,7 +6,6 @@ import {
   Card,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card"
 
 export const OverviewMetrics = () => {
@@ -17,9 +16,9 @@ export const OverviewMetrics = () => {
   const rating = libraryReviewAverage(games)
 
   const metrics: { label: string; value: string; note?: string }[] = [
-    { label: "Total games", value: String(total) },
-    { label: "Played games", value: String(played) },
-    { label: "Never played", value: String(neverPlayed) },
+    { label: "Total games", value: total.toLocaleString("en-US") },
+    { label: "Played games", value: played.toLocaleString("en-US") },
+    { label: "Never played", value: neverPlayed.toLocaleString("en-US") },
     {
       label: "Library rating",
       value: rating ? `${rating.percent}%` : "—",
@@ -30,14 +29,15 @@ export const OverviewMetrics = () => {
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {metrics.map((m) => (
-        <Card key={m.label} className="@container/card">
+        <Card key={m.label} size="sm" className="@container/card">
           <CardHeader>
             <CardDescription>{m.label}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+            {/* A plain <p>: CardTitle's size="sm" variant would win over text-2xl */}
+            <p className="text-2xl leading-tight font-semibold tabular-nums @[250px]/card:text-3xl">
               {m.value}
-            </CardTitle>
+            </p>
             {m.note ? <p className="text-xs text-muted-foreground">{m.note}</p> : null}
           </CardHeader>
         </Card>

@@ -13,6 +13,23 @@ type GameCellProps = {
   onOpenDetail?: (appid: number) => void
 }
 
+/** Fixed 32px tile; the gamepad stays underneath as the placeholder until the Steam icon loads. */
+export const GameThumb = ({ iconUrl }: { iconUrl?: string }) => (
+  <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted ring-1 ring-inset ring-foreground/10">
+    <Gamepad2 className="size-4 text-muted-foreground/70" aria-hidden />
+    {iconUrl ? (
+      <Image
+        src={iconUrl}
+        alt=""
+        width={32}
+        height={32}
+        className="absolute inset-0 size-8 object-cover"
+        unoptimized
+      />
+    ) : null}
+  </span>
+)
+
 export const GameCell = ({
   appid,
   name,
@@ -27,51 +44,28 @@ export const GameCell = ({
     onOpenDetail?.(appid)
   }
 
-  const handleOpenDetailKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "Enter" && e.key !== " ") return
-    e.preventDefault()
-    handleOpenDetail()
-  }
-
-  const iconContent = iconUrl ? (
-    <Image
-      src={iconUrl}
-      alt=""
-      width={32}
-      height={32}
-      className="size-8 object-cover"
-      unoptimized
-    />
-  ) : (
-    <Gamepad2 className="size-4 text-muted-foreground" aria-hidden />
-  )
-
-  const iconSlot = onOpenDetail ? (
-    <button
-      type="button"
-      onClick={handleOpenDetail}
-      onKeyDown={handleOpenDetailKeyDown}
-      className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label={`View details for ${name}`}
-    >
-      {iconContent}
-    </button>
-  ) : (
-    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
-      {iconContent}
-    </div>
-  )
-
   return (
     <div className={cn("flex min-w-0 items-start gap-3", className)}>
-      {iconSlot}
+      {onOpenDetail ? (
+        // Mouse shortcut only: the name button next to it is the one keyboard and screen-reader target.
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={handleOpenDetail}
+          className="shrink-0 rounded transition-opacity hover:opacity-90"
+        >
+          <GameThumb iconUrl={iconUrl} />
+        </button>
+      ) : (
+        <GameThumb iconUrl={iconUrl} />
+      )}
       <div className="min-w-0 flex-1">
         {onOpenDetail ? (
           <button
             type="button"
             onClick={handleOpenDetail}
-            onKeyDown={handleOpenDetailKeyDown}
-            className="link-game w-fit max-w-full text-left text-primary whitespace-normal break-words"
+            className="link-game w-fit max-w-full text-left text-foreground whitespace-normal break-words"
             aria-label={`View details for ${name}`}
           >
             {name}
@@ -81,7 +75,7 @@ export const GameCell = ({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="link-game w-fit max-w-full text-primary whitespace-normal break-words"
+            className="link-game w-fit max-w-full text-foreground whitespace-normal break-words"
           >
             {name}
           </Link>
@@ -90,25 +84,3 @@ export const GameCell = ({
     </div>
   )
 }
-
-export const GameIconCell = ({
-  iconUrl,
-}: {
-  appid: number
-  iconUrl?: string
-}) => (
-  <div className="flex size-8 items-center justify-center overflow-hidden rounded bg-muted">
-    {iconUrl ? (
-      <Image
-        src={iconUrl}
-        alt=""
-        width={32}
-        height={32}
-        className="size-8 object-cover"
-        unoptimized
-      />
-    ) : (
-      <Gamepad2 className="size-4 text-muted-foreground" aria-hidden />
-    )}
-  </div>
-)

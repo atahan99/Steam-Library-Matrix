@@ -1,19 +1,20 @@
 "use client"
 
 import { useEffect } from "react"
-import { Check, RefreshCw } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { useSyncStatus } from "@/hooks/use-sync-status"
 import { cn } from "@/lib/utils"
 
 type DashboardStatusButtonProps = {
   steamid: string
+  /** Formatted time of the last library import, shown in the idle state. */
+  lastSynced?: string
   refreshKey?: number
   refreshing?: boolean
   onRefresh: () => void
@@ -22,11 +23,13 @@ type DashboardStatusButtonProps = {
 
 export const DashboardStatusButton = ({
   steamid,
+  lastSynced,
   refreshKey = 0,
   refreshing = false,
   onRefresh,
   onJobsComplete,
 }: DashboardStatusButtonProps) => {
+  const status = useSyncStatus(steamid)
   const {
     refresh,
     justCompleted,
@@ -36,14 +39,14 @@ export const DashboardStatusButton = ({
     isComplete,
     etaLabel,
     etaPending,
-    isActive,
     percent,
     cacheReadyCount,
     backgroundRemainingCount,
     sources,
-    idleIncomplete,
     incompleteSourceCount,
-  } = useSyncStatus(steamid)
+  } = status
+  // Newer sync-status responses may flag data older than its refresh window.
+  const stale = (status as { stale?: boolean }).stale === true
 
   useEffect(() => {
     if (refreshKey > 0) {
@@ -57,159 +60,137 @@ export const DashboardStatusButton = ({
     }
   }, [justCompleted, onJobsComplete])
 
-  const showProgressBadge = !loading && enrichTotal > 0
+  const hasProgress = !loading && enrichTotal > 0
   const isSyncing = refreshing || activeJobCount > 0
 
-  const etaDisplay = isComplete
-    ? null
-    : etaLabel
-      ? `~${etaLabel} remaining`
+  // Idle shows a state, not a number: a bare percentage reads as "still working".
+  const label = loading
+    ? "Status"
+    : isSyncing
+      ? hasProgress
+        ? `Syncing ${percent}%`
+        : "Syncing"
+      : stale
+        ? "Refresh available"
+        : isComplete || !hasProgress
+          ? "Up to date"
+          : "Partly synced"
+
+  const detail = isSyncing
+    ? etaLabel
+      ? `About ${etaLabel} remaining`
       : etaPending
-        ? "Estimating…"
-        : isActive
-          ? "Calculating…"
-          : null
+        ? "Estimating time remaining…"
+        : `${activeJobCount} background job${activeJobCount === 1 ? "" : "s"} running`
+    : stale
+      ? "Some data is older than its refresh window."
+      : isComplete || !hasProgress
+        ? lastSynced
+          ? `Library imported ${lastSynced}`
+          : "All sources synced"
+        : `${incompleteSourceCount ?? 0} source${(incompleteSourceCount ?? 0) === 1 ? "" : "s"} did not finish. Sync again, or refresh one source in Data Status.`
+
+  const tone = isSyncing
+    ? "text-primary"
+    : stale || !(isComplete || !hasProgress)
+      ? "text-status-warn"
+      : "text-status-ok"
 
   return (
-    <Tooltip>
-      <TooltipTrigger
+    <Popover>
+      <PopoverTrigger
         render={
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5 pl-2 pr-1.5"
-            onClick={onRefresh}
-            disabled={refreshing}
-            aria-label={
-              showProgressBadge
-                ? `Status — ${percent}% synced${isComplete ? ", complete" : ""}${etaDisplay ? `, ${etaDisplay}` : ""}`
-                : "Status — sync all data sources"
-            }
-          >
-            <RefreshCw
-              className={cn(isSyncing && "animate-spin")}
-              aria-hidden
-            />
-            {showProgressBadge ? (
-              <Badge
-                variant={isComplete ? "outline" : "secondary"}
-                className={cn(
-                  "h-5 min-w-9 justify-center px-1.5 tabular-nums",
-                  isComplete &&
-                    "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                )}
-                aria-live="polite"
-              >
-                {isComplete ? (
-                  <Check className="size-3" aria-hidden />
-                ) : (
-                  `${percent}%`
-                )}
-              </Badge>
-            ) : null}
-          </Button>
+            className="gap-1.5"
+            aria-label={`Sync status: ${label}`}
+          />
         }
-      />
-      <TooltipContent
+      >
+        <RefreshCw
+          className={cn(isSyncing && "animate-spin motion-reduce:animate-none")}
+          aria-hidden
+        />
+        <span className="hidden tabular-nums sm:inline" aria-live="polite">
+          {label}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent
         side="bottom"
         align="end"
-        className="block w-72 max-w-[calc(100vw-2rem)] border border-border bg-popover p-3 text-popover-foreground shadow-md [&>:last-child]:bg-popover [&>:last-child]:fill-popover"
+        className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3"
       >
-        <p className="text-sm font-medium">Data Sync Progress</p>
+        <div>
+          <p className={cn("text-sm font-medium", tone)}>{label}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
+        </div>
 
-        {showProgressBadge ? (
-          <div className="mt-3 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-muted-foreground">Overall</span>
-              <span className="font-semibold tabular-nums">{percent}%</span>
-            </div>
-
-            <div
-              className="h-2 overflow-hidden rounded-full bg-muted"
-              role="progressbar"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Overall sync progress"
-            >
+        {hasProgress ? (
+          <>
+            {isSyncing ? (
               <div
-                className={cn(
-                  "h-full rounded-full transition-[width]",
-                  isComplete ? "bg-emerald-500" : "bg-primary"
-                )}
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-
-            {!isComplete && cacheReadyCount > 0 ? (
-              <p className="text-[11px] text-muted-foreground">
-                ~{cacheReadyCount} library titles ready from bundled cache
-                {backgroundRemainingCount > 0
-                  ? ` · ${backgroundRemainingCount} still fetching`
-                  : ""}
-              </p>
-            ) : null}
-
-            {!isComplete && isActive ? (
-              <p className="text-xs">
-                <span className="font-medium">Est. time remaining:</span>{" "}
-                <span className="tabular-nums text-muted-foreground">
-                  {etaLabel ??
-                    (etaPending ? "Estimating…" : "Calculating…")}
-                </span>
-              </p>
-            ) : null}
-
-            <div className="border-t border-border/60 pt-3">
-              <div className="divide-y divide-border/60">
-              {sources.map((source) => (
+                className="h-1.5 overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-valuenow={percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Overall sync progress"
+              >
                 <div
+                  className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+            ) : null}
+
+            {isSyncing && cacheReadyCount > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                About {cacheReadyCount.toLocaleString("en-US")} games were ready
+                from the bundled cache
+                {backgroundRemainingCount > 0
+                  ? `, ${backgroundRemainingCount.toLocaleString("en-US")} still to fetch`
+                  : ""}
+                .
+              </p>
+            ) : null}
+
+            <ul className="divide-y divide-border/60 border-y border-border/60">
+              {sources.map((source) => (
+                <li
                   key={source.key}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2 text-xs first:pt-0 last:pb-0"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-1.5 text-xs"
                 >
-                  <span className="truncate text-muted-foreground">
-                    {source.label}
-                  </span>
-                  <span className="shrink-0 text-right font-medium tabular-nums">
-                    {source.percent}%
-                  </span>
-                  <span className="col-span-2 text-right text-[11px] tabular-nums text-muted-foreground">
+                  <span className="truncate">{source.label}</span>
+                  <span className="text-right tabular-nums text-muted-foreground">
                     {source.refreshing
                       ? `Refreshing ${source.refreshing.done}/${source.refreshing.total}`
-                      : `${source.processed}/${source.total} processed${source.scope === "library" ? " (library)" : ""}`}
+                      : source.percent >= 100
+                        ? "Done"
+                        : `${source.processed}/${source.total}`}
                   </span>
-                </div>
+                </li>
               ))}
-              </div>
-            </div>
+            </ul>
+          </>
+        ) : null}
 
-            {activeJobCount > 0 ? (
-              <p className="text-[11px] text-muted-foreground">
-                {activeJobCount} background job
-                {activeJobCount === 1 ? "" : "s"} running
-              </p>
-            ) : null}
-
-            {idleIncomplete ? (
-              <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                Sync idle — {incompleteSourceCount ?? 0} source
-                {(incompleteSourceCount ?? 0) === 1 ? "" : "s"} incomplete.
-                Use Data Status to force refresh.
-              </p>
-            ) : null}
-
-            {isComplete ? (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                All sources synced
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Click to sync library and enrichment sources.
+        <div className="flex flex-col gap-1.5">
+          <Button onClick={onRefresh} disabled={refreshing} className="w-full">
+            <RefreshCw
+              className={cn(
+                refreshing && "animate-spin motion-reduce:animate-none"
+              )}
+              aria-hidden
+            />
+            {refreshing ? "Starting…" : "Sync now"}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Re-imports your library from Steam and refreshes every data source.
+            This can take a while.
           </p>
-        )}
-      </TooltipContent>
-    </Tooltip>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

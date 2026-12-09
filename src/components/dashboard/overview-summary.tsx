@@ -6,9 +6,8 @@ import { ChevronDown } from "lucide-react"
 import { useDashboard } from "@/components/dashboard/dashboard-context"
 import { ProfileOverviewHero } from "@/components/dashboard/profile-overview-hero"
 import { OverviewMetrics } from "@/components/dashboard/overview-metrics"
-import { PlaytimePieChart } from "@/components/dashboard/playtime-pie-chart"
-import { PlaytimeGameListCard } from "@/components/dashboard/playtime-game-list-card"
-import { buildPlaytimePieChartData } from "@/lib/dashboard/chart-data"
+import { PlaytimeRankedBars } from "@/components/dashboard/playtime-ranked-bars"
+import { buildPlaytimeRankData } from "@/lib/dashboard/chart-data"
 import { isListedInAwacy } from "@/lib/anticheat/stats"
 import { isUnreleasedGame } from "@/lib/utils/parse-release-date"
 import { filterWishlistBaseGames } from "@/lib/utils/wishlist-base-game"
@@ -21,34 +20,18 @@ const missingProtonForGame = (g: DashboardGame) =>
 export const OverviewSummary = ({ steamid }: { steamid: string }) => {
   const { games, wishlistGames } = useDashboard()
 
-  const mostPlayedGames = useMemo(
+  const topPlayed = useMemo(
     () =>
-      [...games]
-        .filter((g) => g.playtimeForeverMinutes > 0)
-        .sort((a, b) => b.playtimeForeverMinutes - a.playtimeForeverMinutes),
-    [games]
-  )
-
-  const recentPlayedGames = useMemo(
-    () =>
-      [...games]
-        .filter((g) => g.playtime2WeeksMinutes > 0)
-        .sort((a, b) => b.playtime2WeeksMinutes - a.playtime2WeeksMinutes),
-    [games]
-  )
-
-  const topPlayedPie = useMemo(
-    () =>
-      buildPlaytimePieChartData(
+      buildPlaytimeRankData(
         games,
         (g) => g.playtimeForeverMinutes
       ),
     [games]
   )
 
-  const recentPie = useMemo(
+  const topRecent = useMemo(
     () =>
-      buildPlaytimePieChartData(
+      buildPlaytimeRankData(
         games,
         (g) => g.playtime2WeeksMinutes
       ),
@@ -81,39 +64,22 @@ export const OverviewSummary = ({ steamid }: { steamid: string }) => {
 
       <div className="flex flex-col gap-4">
         <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-          <PlaytimePieChart
+          <PlaytimeRankedBars
             title="Top 10 most played"
-            description="Share of total playtime among your top 10 games"
-            data={topPlayedPie}
+            description="All-time playtime"
+            data={topPlayed}
             emptyMessage="No playtime recorded yet"
-            centerSubLabel="Top 10 total"
             className="h-full"
           />
-          <PlaytimePieChart
-            title="Recently played"
-            description="Share of last-two-weeks playtime among your top 10 recent games"
-            data={recentPie}
+          <PlaytimeRankedBars
+            title="Top 10 recently played"
+            description="Last two weeks"
+            data={topRecent}
             emptyMessage="No recent playtime in the last two weeks"
-            centerSubLabel="Top 10 recent"
             className="h-full"
           />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-          <PlaytimeGameListCard
-            title="Most played"
-            games={mostPlayedGames}
-            getMinutes={(g) => g.playtimeForeverMinutes}
-            maxCount={30}
-            emptyMessage="No playtime recorded yet"
-          />
-          <PlaytimeGameListCard
-            title="Recently played"
-            games={recentPlayedGames}
-            getMinutes={(g) => g.playtime2WeeksMinutes}
-            emptyMessage="No recent playtime in the last two weeks"
-          />
-        </div>
       </div>
 
       <details className="group overflow-hidden rounded-xl bg-card text-sm text-card-foreground ring-1 ring-foreground/10">

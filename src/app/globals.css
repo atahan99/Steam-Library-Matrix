@@ -28,6 +28,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-status-ok: var(--status-ok);
+  --color-status-warn: var(--status-warn);
+  --color-status-bad: var(--status-bad);
+  --color-status-info: var(--status-info);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -73,41 +77,9 @@
 
 @import "../styles/themes.generated.css";
 
-/* TweakCN cyberpunk light fallback — https://tweakcn.com/r/themes/cyberpunk.json */
+/* Structural tokens shared by every theme. Colours come from themes.generated.css (dark only). */
 :root {
-  --background: oklch(0.9816 0.0017 247.8390);
-  --foreground: oklch(0.1649 0.0352 281.8285);
-  --card: oklch(1.0000 0 0);
-  --card-foreground: oklch(0.1649 0.0352 281.8285);
-  --popover: oklch(1.0000 0 0);
-  --popover-foreground: oklch(0.1649 0.0352 281.8285);
-  --primary: oklch(0.6726 0.2904 341.4084);
-  --primary-foreground: oklch(1.0000 0 0);
-  --secondary: oklch(0.9595 0.0200 286.0164);
-  --secondary-foreground: oklch(0.1649 0.0352 281.8285);
-  --muted: oklch(0.9595 0.0200 286.0164);
-  --muted-foreground: oklch(0.1649 0.0352 281.8285);
-  --accent: oklch(0.8903 0.1739 171.2690);
-  --accent-foreground: oklch(0.1649 0.0352 281.8285);
-  --destructive: oklch(0.6535 0.2348 34.0370);
-  --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.9205 0.0086 225.0878);
-  --input: oklch(0.9205 0.0086 225.0878);
-  --ring: oklch(0.6726 0.2904 341.4084);
-  --chart-1: oklch(0.6726 0.2904 341.4084);
-  --chart-2: oklch(0.5488 0.2944 299.0954);
-  --chart-3: oklch(0.8442 0.1457 209.2851);
-  --chart-4: oklch(0.8903 0.1739 171.2690);
-  --chart-5: oklch(0.9168 0.1915 101.4070);
   --radius: 0.5rem;
-  --sidebar: oklch(0.9595 0.0200 286.0164);
-  --sidebar-foreground: oklch(0.1649 0.0352 281.8285);
-  --sidebar-primary: oklch(0.6726 0.2904 341.4084);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.8903 0.1739 171.2690);
-  --sidebar-accent-foreground: oklch(0.1649 0.0352 281.8285);
-  --sidebar-border: oklch(0.9205 0.0086 225.0878);
-  --sidebar-ring: oklch(0.6726 0.2904 341.4084);
   --font-sans: Outfit, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: "Fira Code", monospace;
@@ -136,6 +108,11 @@
   --font-sans: Outfit, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: "Fira Code", monospace;
+  /* Generic state colours for badges and status text */
+  --status-ok: oklch(0.8 0.16 160);
+  --status-warn: oklch(0.83 0.15 85);
+  --status-bad: oklch(0.72 0.19 25);
+  --status-info: oklch(0.76 0.13 235);
   --proton-platinum: oklch(0.88 0.1 235);
   --proton-platinum-bg: oklch(0.88 0.1 235 / 0.22);
   --proton-platinum-border: oklch(0.88 0.1 235 / 0.55);
@@ -261,20 +238,36 @@ html.dark[data-theme="cyberpunk"] {
     }
   }
 
-  /* Recharts surfaces are focusable for a11y; suppress the global ring outline on charts */
-  .recharts-wrapper,
-  .recharts-wrapper:focus,
+  /* Recharts surfaces are focusable: no outline on mouse focus, a ring for keyboard focus. */
+  .recharts-wrapper:focus:not(:focus-visible),
+  .recharts-surface:focus:not(:focus-visible) {
+    outline: none;
+  }
+
   .recharts-wrapper:focus-visible,
-  .recharts-wrapper:focus-within,
-  .recharts-surface,
-  .recharts-surface:focus,
   .recharts-surface:focus-visible {
-    outline: none !important;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   button:not(:disabled):not([disabled]),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
+  }
+
+  /* Touch: buttons and selects are 28-32px tall; extend the hit area, not the layout. */
+  @media (pointer: coarse) {
+    [data-slot="button"],
+    [data-slot="select-trigger"] {
+      position: relative;
+    }
+
+    [data-slot="button"]::after,
+    [data-slot="select-trigger"]::after {
+      content: "";
+      position: absolute;
+      inset: -0.25rem;
+    }
   }
 }
 
@@ -284,10 +277,7 @@ html.dark[data-theme="cyberpunk"] {
   }
 
   .surface-neon {
-    border-color: color-mix(in oklch, var(--primary) 35%, var(--border));
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
-      0 0 20px -6px var(--neon-glow);
+    border-color: color-mix(in oklch, var(--primary) 25%, var(--border));
   }
 
   .text-neon-glow {
@@ -301,9 +291,6 @@ html.dark[data-theme="cyberpunk"] {
 
   .sidebar-nav-active {
     border-left: 2px solid var(--primary);
-    box-shadow:
-      inset 3px 0 12px -4px var(--neon-glow),
-      0 0 16px -8px var(--neon-glow);
   }
 
   .link-game {
@@ -318,16 +305,19 @@ html.dark[data-theme="cyberpunk"] {
     background-size: 0% 2px;
     transition:
       background-size 0.22s ease,
-      color 0.15s ease,
-      text-shadow 0.15s ease;
+      color 0.15s ease;
   }
 
   .link-game:hover,
   .link-game:focus-visible {
     color: color-mix(in oklch, var(--accent) 90%, var(--primary));
     background-size: 100% 2px;
-    text-shadow: 0 0 18px var(--neon-glow-accent);
-    outline: none;
+  }
+
+  .link-game:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 
   .text-brand-neon {
@@ -535,25 +525,6 @@ html.dark[data-theme="cyberpunk"] {
     }
   }
 
-  /* Fit the whole landing in one desktop screen by scaling the stack on shorter viewports. */
-  @media (min-width: 64rem) and (max-height: 960px) {
-    .landing-stack {
-      zoom: 0.86;
-    }
-  }
-
-  @media (min-width: 64rem) and (max-height: 840px) {
-    .landing-stack {
-      zoom: 0.74;
-    }
-  }
-
-  @media (min-width: 64rem) and (max-height: 720px) {
-    .landing-stack {
-      zoom: 0.62;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .cover-columns,
     .cover-columns__track {
@@ -650,10 +621,8 @@ html.dark[data-theme="cyberpunk"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .surface-neon,
     .text-neon-glow,
-    .border-neon-bottom,
-    .sidebar-nav-active {
+    .border-neon-bottom {
       box-shadow: none;
     }
 
@@ -681,7 +650,6 @@ html.dark[data-theme="cyberpunk"] {
     .link-game:hover,
     .link-game:focus-visible {
       background-size: 100% 2px;
-      text-shadow: none;
     }
   }
 }

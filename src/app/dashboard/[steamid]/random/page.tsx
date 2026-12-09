@@ -1,9 +1,12 @@
+import type { Metadata } from "next"
 import { PageIntro } from "@/components/dashboard/page-intro"
 import { BacklogInsights } from "@/components/dashboard/backlog-insights"
 import { BacklogProvider } from "@/components/dashboard/backlog-context"
 import { BacklogQueue } from "@/components/dashboard/backlog-queue"
 import { RandomPickerPanel } from "@/components/dashboard/random-picker-panel"
 import { dashboardPageIntros } from "@/content/dashboard-pages"
+
+export const metadata: Metadata = { title: "Backlog" }
 
 export default function BacklogPage() {
   return (

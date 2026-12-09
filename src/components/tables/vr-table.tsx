@@ -21,6 +21,7 @@ import { PlayedFilterSwitches } from "@/components/tables/played-filter-switches
 import { isVrListedGame } from "@/lib/dashboard/game-table-membership"
 import { GenreMultiSelect } from "@/components/tables/genre-multi-select"
 import { VrDeviceMultiSelect } from "@/components/tables/vr-device-multi-select"
+import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import {
@@ -38,7 +39,7 @@ import {
   TABLE_GAME_COLUMN_CELL_CLASS,
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
 import {
   collectVrDeviceFilterOptions,
   gameMatchesVrDeviceFilter,
@@ -55,7 +56,7 @@ import {
   compareNumbers,
   compareStrings,
   compareWithTiebreaker,
-  getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import {
@@ -70,13 +71,17 @@ const VrYesNoCell = ({
   active: boolean
   label: string
 }) => (
-  <span
-    className="inline-block text-base leading-none"
-    role="img"
-    aria-label={active ? `${label}: yes` : `${label}: no`}
+  <Badge
+    variant="outline"
+    className={
+      active
+        ? "border-status-ok/40 bg-status-ok/10 text-status-ok"
+        : "border-border bg-muted/30 text-muted-foreground"
+    }
   >
-    {active ? "✅" : "❌"}
-  </span>
+    {active ? "Yes" : "No"}
+    <span className="sr-only"> ({label})</span>
+  </Badge>
 )
 
 type SortKey = "name" | "playtime" | "checked"
@@ -106,12 +111,6 @@ const serializeVrUrl = (state: VrUrlState) => ({
   genres: serializeCommaList(state.genres),
   devices: serializeCommaList(state.devices),
 })
-
-const PLATFORM_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "playtime", label: "Playtime" },
-  { value: "checked", label: "Last checked" },
-] as const
 
 const compareVrGames = (
   a: DashboardGame,
@@ -227,6 +226,12 @@ export const VrTable = () => {
   )
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <TableFilterToolbar
@@ -252,19 +257,6 @@ export const VrTable = () => {
         }
         filterRow={
           <div className="flex flex-wrap items-start gap-3">
-            <TableSortControls
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              options={[...PLATFORM_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-            />
             <GenreMultiSelect
               id="vr-genre-filter"
               options={genreOptions}
@@ -311,12 +303,12 @@ export const VrTable = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
-              <TableHead>Playtime</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
               <TableHead>Genres</TableHead>
               <TableHead className="text-center">VR support</TableHead>
               <TableHead className="text-center">VR-only</TableHead>
-              <TableHead>Checked</TableHead>
+              <SortableHead label="Checked" sortKey="checked" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>

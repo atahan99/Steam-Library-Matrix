@@ -168,6 +168,7 @@ const GenreMetricCharts = ({
                   }
                 />
                 <Pie
+                isAnimationActive={false}
                 data={pieChartData}
                 dataKey={dataKey}
                 nameKey="label"
@@ -280,6 +281,7 @@ const GenreMetricCharts = ({
                 }
               />
               <Bar
+                isAnimationActive={false}
                 dataKey={dataKey}
                 barSize={22}
                 minPointSize={6}

@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils"
 
 // Steam's store colors: blue for positive, amber for mixed, red for negative.
 const TONE_CLASS: Record<ReviewTone, string> = {
-  positive: "text-sky-400",
-  mixed: "text-amber-400",
-  negative: "text-red-400",
+  positive: "text-status-info",
+  mixed: "text-status-warn",
+  negative: "text-status-bad",
 }
 
 /**

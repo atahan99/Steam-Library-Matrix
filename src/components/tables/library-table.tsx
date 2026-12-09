@@ -2,7 +2,6 @@
 
 import { useMemo } from "react"
 import { formatDateDisplay } from "@/lib/utils/format-datetime"
-import { ArrowDown, ArrowUp } from "lucide-react"
 import { GameCell } from "@/components/tables/game-cell"
 import {
   TABLE_GAME_COLUMN_CELL_CLASS,
@@ -14,7 +13,8 @@ import { OsSupportMultiSelect } from "@/components/tables/os-support-multi-selec
 import { TableExportMenu } from "@/components/tables/table-export-button"
 import { TableFilterSpacer } from "@/components/tables/table-filter-field"
 import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
+import { MobileFilters } from "@/components/tables/mobile-filters"
 import { useGameDetail } from "@/components/dashboard/dashboard-context"
 import { useDashboardTableParams } from "@/hooks/use-dashboard-table-params"
 import { useTableGames } from "@/hooks/use-table-games"
@@ -33,8 +33,7 @@ import {
 } from "@/components/tables/collection-toggle"
 import { PlaytimeBadge } from "@/components/badges/playtime-badge"
 import { OsSupportIcons } from "@/components/tables/os-support-icons"
-import { Switch } from "@/components/ui/switch"
-import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
@@ -68,7 +67,7 @@ import {
 import {
   compareNumbers,
   compareStrings,
-  getDefaultSortDirection,
+  toggleSort,
 } from "@/lib/utils/table-sort"
 import type { DashboardGame } from "@/types/dashboard"
 import {
@@ -113,12 +112,12 @@ const serializeLibraryUrl = (state: LibraryUrlState) => ({
   os: serializeCommaList(state.os),
 })
 
-const LIBRARY_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "playtime", label: "Total playtime" },
-  { value: "recent", label: "Recent playtime" },
-  { value: "reviews", label: "Review score" },
-] as const
+const PLAY_FILTER_OPTIONS: { value: LibraryPlayFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "played", label: "Played" },
+  { value: "never", label: "Never played" },
+  { value: "recent", label: "Recently played" },
+]
 
 const LIBRARY_TYPE_OPTIONS: { value: LibraryTypeFilter; label: string }[] = [
   { value: "all", label: "All types" },
@@ -241,6 +240,7 @@ export const LibraryTable = ({
         isLinuxSupported(game) ? "Yes" : "No",
         isMacSupported(game) ? "Yes" : "No",
         steamReviewScore(game.steamspy?.positive, game.steamspy?.negative)?.label ?? "",
+        game.lastSyncedAt ? formatDateDisplay(game.lastSyncedAt) : "",
       ]),
     [filteredGames]
   )
@@ -249,37 +249,11 @@ export const LibraryTable = ({
     safePage * pageSize
   )
 
-  const handleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setUrl({
-        dir: sortDirection === "asc" ? "desc" : "asc",
-        page: 1,
-      })
-      return
-    }
-    setUrl({
-      sort: key,
-      dir: getDefaultSortDirection(key),
-      page: 1,
-    })
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
   }
-
-  const handlePlayFilter = (next: LibraryPlayFilter) => {
-    setUrl({ play: next, page: 1 })
-  }
-
-  const renderSortLabel = (label: string, key: SortKey) => (
-    <span className="inline-flex items-center gap-1">
-      {label}
-      {sortKey === key ? (
-        sortDirection === "asc" ? (
-          <ArrowUp className="size-3.5" aria-hidden />
-        ) : (
-          <ArrowDown className="size-3.5" aria-hidden />
-        )
-      ) : null}
-    </span>
-  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -308,136 +282,94 @@ export const LibraryTable = ({
                   "Linux",
                   "Mac",
                   "Reviews",
+                  "Synced",
                 ]}
                 rows={exportRows}
               />
             </TableFilterSpacer>
           </div>
-          <div className="flex flex-wrap items-start gap-3">
-            <TableSortControls
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              options={[...LIBRARY_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-            />
-            <GenreMultiSelect
-              options={genreOptions}
-              selected={selectedGenres}
-              onSelectedChange={(genres) => setUrl({ genres, page: 1 })}
-            />
-            <OsSupportMultiSelect
-              selected={selectedOs}
-              onSelectedChange={(platforms) => setUrl({ os: platforms, page: 1 })}
-            />
-            <FilterSelectField
-              id={`${idPrefix}-type`}
-              title="Type"
-              value={typeFilter}
-              options={LIBRARY_TYPE_OPTIONS}
-              onValueChange={(next) =>
-                setUrl({
-                  type: parseLibraryTypeFilter(next),
-                  page: 1,
-                })
-              }
-            />
-          </div>
+          <MobileFilters>
+            <div className="flex flex-wrap items-start gap-3">
+              <GenreMultiSelect
+                options={genreOptions}
+                selected={selectedGenres}
+                onSelectedChange={(genres) => setUrl({ genres, page: 1 })}
+              />
+              <OsSupportMultiSelect
+                selected={selectedOs}
+                onSelectedChange={(platforms) => setUrl({ os: platforms, page: 1 })}
+              />
+              <FilterSelectField
+                id={`${idPrefix}-type`}
+                title="Type"
+                value={typeFilter}
+                options={LIBRARY_TYPE_OPTIONS}
+                onValueChange={(next) =>
+                  setUrl({
+                    type: parseLibraryTypeFilter(next),
+                    page: 1,
+                  })
+                }
+              />
+            </div>
+          </MobileFilters>
         </div>
         {hideCollectionToggle ? null : <CollectionToggle />}
       </div>
 
       {hideCollectionToggle ? null : <WishlistEmptyHint />}
 
-      <div className="flex flex-wrap gap-4">
-        <div className="flex items-center gap-2">
-          <Switch
-            id="played"
-            checked={playedOnly}
-            onCheckedChange={(checked) =>
-              handlePlayFilter(checked ? "played" : "all")
-            }
-          />
-          <Label htmlFor="played">Played only</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="never"
-            checked={neverPlayedOnly}
-            onCheckedChange={(checked) =>
-              handlePlayFilter(checked ? "never" : "all")
-            }
-          />
-          <Label htmlFor="never">Never played</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="recent"
-            checked={recentOnly}
-            onCheckedChange={(checked) =>
-              handlePlayFilter(checked ? "recent" : "all")
-            }
-          />
-          <Label htmlFor="recent">Recently played</Label>
-        </div>
+      <div
+        role="group"
+        aria-label="Play state"
+        className="inline-flex w-full flex-wrap gap-1 self-start rounded-lg border border-border bg-muted/50 p-1 sm:w-auto"
+      >
+        {PLAY_FILTER_OPTIONS.map((option) => (
+          <Button
+            key={option.value}
+            type="button"
+            size="sm"
+            variant={play === option.value ? "default" : "ghost"}
+            aria-pressed={play === option.value}
+            className="min-w-0 flex-1 sm:flex-none"
+            onClick={() => setUrl({ play: option.value, page: 1 })}
+          >
+            {option.label}
+          </Button>
+        ))}
       </div>
 
       <div className="rounded-lg border border-border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>
-                <button
-                  type="button"
-                  className="cursor-pointer"
-                  onClick={() => handleSort("name")}
-                >
-                  {renderSortLabel("Game", "name")}
-                </button>
-              </TableHead>
-              <TableHead>AppID</TableHead>
-              <TableHead>OS</TableHead>
-              <TableHead>
-                <button
-                  type="button"
-                  className="cursor-pointer"
-                  onClick={() => handleSort("playtime")}
-                >
-                  {renderSortLabel("Total playtime", "playtime")}
-                </button>
-              </TableHead>
-              <TableHead>
-                <button
-                  type="button"
-                  className="cursor-pointer"
-                  onClick={() => handleSort("recent")}
-                >
-                  {renderSortLabel("Recent", "recent")}
-                </button>
-              </TableHead>
-              <TableHead>
-                <button
-                  type="button"
-                  className="cursor-pointer"
-                  onClick={() => handleSort("reviews")}
-                >
-                  {renderSortLabel("Reviews", "reviews")}
-                </button>
-              </TableHead>
-              <TableHead>Synced</TableHead>
+              <SortableHead
+                label="Game"
+                sortKey="name"
+                className={TABLE_GAME_COLUMN_HEAD_CLASS}
+                {...sortProps}
+              />
+              <TableHead className="min-w-[4.5rem]">OS</TableHead>
+              <SortableHead
+                label="Total playtime"
+                sortKey="playtime"
+                align="right"
+                {...sortProps}
+              />
+              <SortableHead
+                label="Recent"
+                sortKey="recent"
+                align="right"
+                {...sortProps}
+              />
+              <SortableHead label="Reviews" sortKey="reviews" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>
             {paged.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={5}
                   className="text-center text-muted-foreground"
                 >
                   {emptyMessage}
@@ -455,14 +387,13 @@ export const LibraryTable = ({
                       onOpenDetail={openGameDetail}
                     />
                   </TableCell>
-                  <TableCell>{game.appid}</TableCell>
                   <TableCell>
                     <OsSupportIcons game={game} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <PlaytimeBadge minutes={game.playtimeForeverMinutes} />
                   </TableCell>
-                  <TableCell className="whitespace-normal">
+                  <TableCell className="text-right whitespace-normal">
                     <PlaytimeBadge
                       minutes={game.playtime2WeeksMinutes}
                       releaseDate={game.steamDetails?.releaseDate}
@@ -473,11 +404,6 @@ export const LibraryTable = ({
                       positive={game.steamspy?.positive}
                       negative={game.steamspy?.negative}
                     />
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {game.lastSyncedAt
-                      ? formatDateDisplay(game.lastSyncedAt)
-                      : "—"}
                   </TableCell>
                 </TableRow>
               ))

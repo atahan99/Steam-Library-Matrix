@@ -16,8 +16,9 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 
-export const TABLE_PAGE_SIZE_OPTIONS = [10, 20, 30] as const
+export const TABLE_PAGE_SIZE_OPTIONS = [10, 25, 50] as const
 export type TablePageSize = (typeof TABLE_PAGE_SIZE_OPTIONS)[number]
+export const DEFAULT_TABLE_PAGE_SIZE: TablePageSize = 25
 
 type TablePaginationFooterProps = {
   idPrefix: string

@@ -28,7 +28,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
@@ -39,7 +38,7 @@ import {
   TABLE_GAME_COLUMN_CELL_CLASS,
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
 import {
   getSafeTablePage,
   TablePaginationFooter,
@@ -50,6 +49,7 @@ import {
   compareStrings,
   compareWithTiebreaker,
   getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 
@@ -72,14 +72,6 @@ const COMPLETION_OPTIONS: { value: CompletionBand; label: string }[] = [
   { value: "1-49", label: "1–49%" },
   { value: "0", label: "0%" },
 ]
-
-const ACHIEVEMENTS_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "completion", label: "Completion %" },
-  { value: "unlocked", label: "Unlocked" },
-  { value: "total", label: "Total" },
-  { value: "playtime", label: "Playtime" },
-] as const
 
 const NEAR_100_MIN_PERCENT = 90
 
@@ -269,6 +261,12 @@ export const AchievementsTable = () => {
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <TableFilterToolbar
@@ -292,19 +290,6 @@ export const AchievementsTable = () => {
         }
         filterRow={
           <div className="flex flex-wrap items-start gap-3">
-            <TableSortControls
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              options={[...ACHIEVEMENTS_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-            />
             <FilterSelectField
               id="achievements-completion-filter"
               title="Completion %"
@@ -345,11 +330,11 @@ export const AchievementsTable = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
-              <TableHead>Playtime</TableHead>
-              <TableHead>Unlocked</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead className="min-w-[10rem]">Completion</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Unlocked" sortKey="unlocked" {...sortProps} />
+              <SortableHead label="Total" sortKey="total" {...sortProps} />
+              <SortableHead label="Completion" sortKey="completion" className="min-w-[10rem]" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>

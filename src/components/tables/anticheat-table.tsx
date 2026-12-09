@@ -41,7 +41,8 @@ import { TableExportMenu } from "@/components/tables/table-export-button"
 import { TableFilterSpacer } from "@/components/tables/table-filter-field"
 import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
 import { SourceLink } from "@/components/tables/source-link"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
+import { MobileFilters } from "@/components/tables/mobile-filters"
 import {
   awacyStatusSortIndex,
   isAntiCheatEnriched,
@@ -62,7 +63,7 @@ import {
   compareNumbers,
   compareStrings,
   compareWithTiebreaker,
-  getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import type { DashboardGame } from "@/types/dashboard"
@@ -101,12 +102,6 @@ const serializeAntiCheatUrl = (state: AntiCheatUrlState) => ({
   software: serializeCommaList(state.software),
   played: state.played ? "1" : undefined,
 })
-
-const ANTICHEAT_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "status", label: "Status" },
-  { value: "playtime", label: "Playtime" },
-] as const
 
 import { AWACY_STATUS_FILTER_OPTIONS } from "@/lib/anticheat/awacy-status-options"
 
@@ -221,6 +216,12 @@ export const AntiCheatTable = () => {
     [filtered]
   )
 
+  const sortProps = {
+    active: sort,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sort, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -252,35 +253,23 @@ export const AntiCheatTable = () => {
               />
             </TableFilterSpacer>
           </div>
-          <div className="flex flex-wrap items-start gap-3">
-            <AntiCheatSoftwareMultiSelect
-              options={softwareFilterOptions}
-              selected={software}
-              onSelectedChange={(next) => setUrl({ software: next, page: 1 })}
-            />
-            <FilterSelectField
-              id="anticheat-linux-filter"
-              title="Linux anti-cheat status"
-              value={linuxStatus}
-              onValueChange={(v) => setUrl({ linux: v ?? "all", page: 1 })}
-              options={[...AWACY_STATUS_FILTER_OPTIONS]}
-              className="min-w-[11rem]"
-            />
-            <TableSortControls
-              sortKey={sort}
-              sortDirection={sortDirection}
-              options={[...ANTICHEAT_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-              ariaLabelPrefix="anticheat-sort"
-            />
-          </div>
+          <MobileFilters>
+            <div className="flex flex-wrap items-start gap-3">
+              <AntiCheatSoftwareMultiSelect
+                options={softwareFilterOptions}
+                selected={software}
+                onSelectedChange={(next) => setUrl({ software: next, page: 1 })}
+              />
+              <FilterSelectField
+                id="anticheat-linux-filter"
+                title="Linux anti-cheat status"
+                value={linuxStatus}
+                onValueChange={(v) => setUrl({ linux: v ?? "all", page: 1 })}
+                options={[...AWACY_STATUS_FILTER_OPTIONS]}
+                className="min-w-[11rem]"
+              />
+            </div>
+          </MobileFilters>
         </div>
         <CollectionToggle />
       </div>
@@ -312,11 +301,11 @@ export const AntiCheatTable = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
-              <TableHead>Playtime</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
               <TableHead>Anti-cheat software</TableHead>
               <TableHead>Denuvo / DRM</TableHead>
-              <TableHead>Linux anti-cheat status</TableHead>
+              <SortableHead label="Linux anti-cheat status" sortKey="status" {...sortProps} />
               <TableHead>Kernel anti-cheat</TableHead>
               <TableHead>Native Linux</TableHead>
               <TableHead>Last updated</TableHead>
@@ -366,7 +355,7 @@ export const AntiCheatTable = () => {
                             />
                             {lowConfidence ? (
                               <span
-                                className="shrink-0 text-amber-500"
+                                className="shrink-0 text-status-warn"
                                 title={`Low-confidence match: ${g.antiCheat?.matchedName ?? "unknown"}`}
                                 aria-label={`Low-confidence anti-cheat match: ${g.antiCheat?.matchedName ?? "unknown"}`}
                               >

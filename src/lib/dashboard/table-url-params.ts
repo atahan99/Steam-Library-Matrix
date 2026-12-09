@@ -1,6 +1,10 @@
 import type { SortDirection } from "@/lib/utils/table-sort"
 import { sanitizeSearchQuery } from "@/lib/utils/sanitize-text-input"
-import type { TablePageSize } from "@/components/tables/table-pagination-footer"
+import {
+  DEFAULT_TABLE_PAGE_SIZE,
+  TABLE_PAGE_SIZE_OPTIONS,
+  type TablePageSize,
+} from "@/components/tables/table-pagination-footer"
 
 export type BaseTableUrlFields = {
   q: string
@@ -30,7 +34,7 @@ export const serializeBaseTableUrlFields = (
   sort: sort !== undefined && sort !== sortDefault ? sort : undefined,
   dir: state.dir !== "asc" ? state.dir : undefined,
   page: state.page > 1 ? String(state.page) : undefined,
-  size: state.size !== 10 ? String(state.size) : undefined,
+  size: state.size !== DEFAULT_TABLE_PAGE_SIZE ? String(state.size) : undefined,
 })
 
 export const parseTableSearchQuery = (value: string | null): string =>
@@ -56,10 +60,10 @@ export const parsePage = (
 
 export const parsePageSize = (
   value: string | null,
-  fallback: TablePageSize = 10
+  fallback: TablePageSize = DEFAULT_TABLE_PAGE_SIZE
 ): TablePageSize => {
   const n = Number(value) as TablePageSize
-  return n === 10 || n === 20 || n === 30 ? n : fallback
+  return TABLE_PAGE_SIZE_OPTIONS.includes(n) ? n : fallback
 }
 
 export const parseSortDirection = (

@@ -36,6 +36,7 @@ import {
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
 import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
 import {
   collectLibraryGenreFilterOptions,
   parseGenreLabels,
@@ -57,6 +58,7 @@ import {
   compareStrings,
   compareWithTiebreaker,
   getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import {
@@ -222,6 +224,12 @@ export const MacTable = () => {
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <TableFilterToolbar
@@ -298,10 +306,10 @@ export const MacTable = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
               <TableHead>macOS compatibility</TableHead>
               <TableHead>Genres</TableHead>
-              <TableHead>Playtime</TableHead>
+              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>

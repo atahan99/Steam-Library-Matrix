@@ -47,13 +47,14 @@ import { SourceLink } from "@/components/tables/source-link"
 import { TableExportMenu } from "@/components/tables/table-export-button"
 import { TableFilterSpacer } from "@/components/tables/table-filter-field"
 import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
+import { MobileFilters } from "@/components/tables/mobile-filters"
 import {
   applySortDirection,
   compareNumbers,
   compareStrings,
   compareWithTiebreaker,
-  getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import type { DashboardGame } from "@/types/dashboard"
@@ -91,13 +92,6 @@ const matchesDeckFilter = (game: DashboardGame, filter: DeckFilter): boolean => 
 }
 
 type SortKey = "name" | "tier" | "playtime" | "reports"
-
-const PROTONDB_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "tier", label: "Tier" },
-  { value: "playtime", label: "Playtime" },
-  { value: "reports", label: "Reports" },
-] as const
 
 const compareProtonGames = (
   a: DashboardGame,
@@ -274,6 +268,12 @@ export const ProtonDbTable = ({
   const showDeckLibraryHint =
     collection === "library" && isHighSteamDeckUnknownRate(games)
 
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -308,41 +308,29 @@ export const ProtonDbTable = ({
               />
             </TableFilterSpacer>
           </div>
-          <div className="flex flex-wrap items-start gap-3">
-            <FilterSelectField
-              id="protondb-tier-filter"
-              title="Compatibility tier"
-              value={tierFilter}
-              onValueChange={(v) =>
-                setTierFilter((v ?? "all") as ProtonChartFilter)
-              }
-              options={FILTER_OPTIONS}
-              className="min-w-[11rem]"
-            />
-            <FilterSelectField
-              id="protondb-deck-filter"
-              title="Steam Deck"
-              value={deckFilter}
-              onValueChange={(v) =>
-                setUrl({ deck: (v ?? "all") as DeckFilter, page: 1 })
-              }
-              options={DECK_FILTER_OPTIONS}
-            />
-            <TableSortControls
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              options={[...PROTONDB_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-              ariaLabelPrefix="protondb-sort"
-            />
-          </div>
+          <MobileFilters>
+            <div className="flex flex-wrap items-start gap-3">
+              <FilterSelectField
+                id="protondb-tier-filter"
+                title="Compatibility tier"
+                value={tierFilter}
+                onValueChange={(v) =>
+                  setTierFilter((v ?? "all") as ProtonChartFilter)
+                }
+                options={FILTER_OPTIONS}
+                className="min-w-[11rem]"
+              />
+              <FilterSelectField
+                id="protondb-deck-filter"
+                title="Steam Deck"
+                value={deckFilter}
+                onValueChange={(v) =>
+                  setUrl({ deck: (v ?? "all") as DeckFilter, page: 1 })
+                }
+                options={DECK_FILTER_OPTIONS}
+              />
+            </div>
+          </MobileFilters>
         </div>
         <CollectionToggle />
       </div>
@@ -350,7 +338,7 @@ export const ProtonDbTable = ({
       <WishlistEmptyHint />
 
       {showDeckLibraryHint ? (
-        <p className="text-sm text-amber-600 dark:text-amber-500">
+        <p className="text-sm text-status-warn">
           Many library games show Deck status as Unknown. Re-sync your Steam library
           on Data Status or run Steam app details to refresh Verified / Playable /
           Unsupported badges.
@@ -386,9 +374,9 @@ export const ProtonDbTable = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
-              <TableHead>Playtime</TableHead>
-              <TableHead>Tier</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
+              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Tier" sortKey="tier" {...sortProps} />
               <TableHead>
                 <span className="inline-flex items-center gap-1">
                   <BrandIcon brand="steam-deck" className="size-3.5" />
@@ -396,7 +384,7 @@ export const ProtonDbTable = ({
                 </span>
               </TableHead>
               <TableHead>Confidence</TableHead>
-              <TableHead>Reports</TableHead>
+              <SortableHead label="Reports" sortKey="reports" {...sortProps} />
               <TableHead>Checked</TableHead>
             </TableRow>
           </TableHeader>

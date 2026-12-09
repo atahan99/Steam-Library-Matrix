@@ -6,10 +6,10 @@ import {
 import { cn } from "@/lib/utils"
 
 const TONE_CLASS: Record<MacRatingTone, string> = {
-  good: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  ok: "border-teal-500/30 bg-teal-500/10 text-teal-600 dark:text-teal-400",
-  warn: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  bad: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
+  good: "border-status-ok/30 bg-status-ok/10 text-status-ok",
+  ok: "border-status-info/30 bg-status-info/10 text-status-info",
+  warn: "border-status-warn/30 bg-status-warn/10 text-status-warn",
+  bad: "border-status-bad/30 bg-status-bad/10 text-status-bad",
   muted: "border-border bg-muted/40 text-muted-foreground",
 }
 

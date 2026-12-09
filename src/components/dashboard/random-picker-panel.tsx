@@ -88,7 +88,7 @@ const PickerCard = ({ label, description, game, steamid }: PickerCardProps) => {
             href={storeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="link-game text-primary hover:underline"
+            className="link-game text-foreground"
           >
             {game.name}
           </Link>

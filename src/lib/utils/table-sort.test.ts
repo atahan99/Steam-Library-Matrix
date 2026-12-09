@@ -4,6 +4,7 @@ import {
   compareNumbers,
   compareStrings,
   getDefaultSortDirection,
+  toggleSort,
 } from "@/lib/utils/table-sort"
 
 describe("applySortDirection", () => {
@@ -31,5 +32,24 @@ describe("compareNumbers", () => {
   it("puts missing values last by default", () => {
     expect(compareNumbers(10, undefined, "asc")).toBeLessThan(0)
     expect(compareNumbers(undefined, 10, "asc")).toBeGreaterThan(0)
+  })
+})
+
+describe("toggleSort", () => {
+  it("flips direction on the active column", () => {
+    expect(toggleSort("playtime", "desc", "playtime")).toEqual({
+      sort: "playtime",
+      dir: "asc",
+      page: 1,
+    })
+  })
+
+  it("switches column using that column's default direction", () => {
+    expect(toggleSort("name", "asc", "playtime")).toEqual({
+      sort: "playtime",
+      dir: "desc",
+      page: 1,
+    })
+    expect(toggleSort("playtime", "asc", "name").dir).toBe("asc")
   })
 })

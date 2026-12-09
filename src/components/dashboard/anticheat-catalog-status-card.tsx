@@ -191,16 +191,19 @@ export const AnticheatCatalogStatusCard = () => {
           Last synced:{" "}
           {lastSyncedAt ? formatDateTimeDisplay(lastSyncedAt) : "—"}
         </p>
-        <p>AWACY games: {catalog?.awacyCount ?? 0}</p>
-        <p>Levvvel kernel games: {catalog?.levvvelCount ?? 0}</p>
-        <p>Denuvo Anti-Tamper games: {catalog?.denuvoAntiTamperCount ?? 0}</p>
+        <p>
+          {(catalog?.awacyCount ?? 0).toLocaleString("en-US")} games in AWACY ·{" "}
+          {(catalog?.levvvelCount ?? 0).toLocaleString("en-US")} in Levvvel ·{" "}
+          {(catalog?.denuvoAntiTamperCount ?? 0).toLocaleString("en-US")} in the
+          Denuvo list
+        </p>
         {catalog?.levvvelComplete === false ? (
-          <p className="text-amber-600 dark:text-amber-500">
+          <p className="text-status-warn">
             Levvvel catalog may be incomplete — try refresh again.
           </p>
         ) : null}
         {catalog?.denuvoAntiTamperComplete === false ? (
-          <p className="text-amber-600 dark:text-amber-500">
+          <p className="text-status-warn">
             Denuvo Anti-Tamper catalog may be incomplete — try refresh again.
           </p>
         ) : null}

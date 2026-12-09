@@ -1,7 +1,10 @@
+import type { Metadata } from "next"
 import { PageIntro } from "@/components/dashboard/page-intro"
 import { BrandIcon } from "@/components/icons/brand-icon"
 import { MacTable } from "@/components/tables/mac-table"
 import { dashboardPageIntros } from "@/content/dashboard-pages"
+
+export const metadata: Metadata = { title: "Mac Support" }
 
 export default function MacSupportPage() {
   return (

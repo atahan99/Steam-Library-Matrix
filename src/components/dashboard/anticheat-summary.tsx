@@ -11,10 +11,10 @@ import {
 } from "@/components/ui/card"
 
 const STATUS_ITEMS = [
-  { key: "supported" as const, label: "Supported", className: "text-emerald-500" },
+  { key: "supported" as const, label: "Supported", className: "text-status-ok" },
   { key: "running" as const, label: "Running", className: "text-sky-500" },
-  { key: "planned" as const, label: "Planned", className: "text-amber-500" },
-  { key: "broken" as const, label: "Broken", className: "text-red-500" },
+  { key: "planned" as const, label: "Planned", className: "text-status-warn" },
+  { key: "broken" as const, label: "Broken", className: "text-status-bad" },
   { key: "denied" as const, label: "Denied", className: "text-rose-600" },
 ]
 

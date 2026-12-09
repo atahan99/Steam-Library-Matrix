@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { describeSourceHealthMessage } from "@/lib/dashboard/source-health-message"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 import { cn } from "@/lib/utils"
 import type { SourceHealthEntry } from "@/types/dashboard"
@@ -10,12 +11,6 @@ const SOURCE_LABELS: Record<string, string> = {
   anticheat_catalog: "Anti-cheat catalogs",
   denuvo_catalog: "Denuvo Anti-Tamper catalog",
   anticheat: "Anti-cheat (profile link)",
-}
-
-const truncateMessage = (message: string, maxLength = 120): string => {
-  const trimmed = message.trim()
-  if (trimmed.length <= maxLength) return trimmed
-  return `${trimmed.slice(0, maxLength - 1)}…`
 }
 
 const statusLabel = (status: string): string => {
@@ -36,9 +31,9 @@ const statusLabel = (status: string): string => {
 const statusBadgeClass = (status: string): string => {
   switch (status) {
     case "success":
-      return "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+      return "border-status-ok/40 bg-status-ok/10 text-status-ok"
     case "partial":
-      return "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+      return "border-status-warn/40 bg-status-warn/10 text-status-warn"
     case "failed":
       return "border-destructive/40 bg-destructive/10 text-destructive"
     case "running":
@@ -57,7 +52,7 @@ export const DataSourceHealthPanel = ({
 }: DataSourceHealthPanelProps) => {
   if (entries.length === 0) {
     return (
-      <Card className="surface-neon">
+      <Card>
         <CardHeader>
           <CardTitle className="text-base">Data sources</CardTitle>
         </CardHeader>
@@ -70,13 +65,14 @@ export const DataSourceHealthPanel = ({
   }
 
   return (
-    <Card className="surface-neon">
+    <Card>
       <CardHeader>
         <CardTitle className="text-base">Data sources</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-0 divide-y divide-border/60">
         {entries.map((entry) => {
-          const label = SOURCE_LABELS[entry.source] ?? entry.source
+          const label =
+            SOURCE_LABELS[entry.source] ?? entry.source.replaceAll("_", " ")
           const lastRun = entry.finished_at ?? entry.started_at
 
           return (
@@ -91,11 +87,8 @@ export const DataSourceHealthPanel = ({
                   {lastRun ? formatDateTimeDisplay(lastRun) : "—"}
                 </p>
                 {entry.message ? (
-                  <p
-                    className="text-xs text-muted-foreground"
-                    title={entry.message}
-                  >
-                    {truncateMessage(entry.message)}
+                  <p className="text-xs text-muted-foreground">
+                    {describeSourceHealthMessage(entry.message)}
                   </p>
                 ) : null}
               </div>

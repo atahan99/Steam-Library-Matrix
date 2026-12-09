@@ -360,12 +360,14 @@ export const CompareView = () => {
         />
       ) : null}
       <p className="text-sm text-muted-foreground">{subtitle}</p>
-      <LibraryTable
-        gamesOverride={compareIds.length === 0 ? [] : intersectedGames}
-        hideCollectionToggle
-        emptyMessage="No games owned by all selected profiles"
-        idPrefix="compare"
-      />
+      {compareIds.length > 0 ? (
+        <LibraryTable
+          gamesOverride={intersectedGames}
+          hideCollectionToggle
+          emptyMessage="No games owned by all selected profiles"
+          idPrefix="compare"
+        />
+      ) : null}
     </div>
   )
 }

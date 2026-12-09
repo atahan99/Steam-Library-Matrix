@@ -1,8 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import Image from "next/image"
-import { Gamepad2 } from "lucide-react"
+import { GameThumb } from "@/components/tables/game-cell"
 import {
   useDashboard,
   useGameDetail,
@@ -67,23 +66,7 @@ export const GameSearchDialog = () => {
                   value={`${hit.game.name} ${hit.game.appid}`}
                   onSelect={() => handleSelect(hit.game.appid)}
                 >
-                  <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-muted">
-                    {hit.game.iconUrl ? (
-                      <Image
-                        src={hit.game.iconUrl}
-                        alt=""
-                        width={32}
-                        height={32}
-                        className="size-8 object-cover"
-                        unoptimized
-                      />
-                    ) : (
-                      <Gamepad2
-                        className="size-4 text-muted-foreground"
-                        aria-hidden
-                      />
-                    )}
-                  </div>
+                  <GameThumb iconUrl={hit.game.iconUrl} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{hit.game.name}</p>
                     <p className="text-xs text-muted-foreground">

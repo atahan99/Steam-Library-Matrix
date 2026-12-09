@@ -1,4 +1,7 @@
+import type { Metadata } from "next"
 import { OverviewSummary } from "@/components/dashboard/overview-summary"
+
+export const metadata: Metadata = { title: "Overview" }
 
 export default async function OverviewPage({
   params,

@@ -5,6 +5,7 @@ import {
   CollectionToggle,
   WishlistEmptyHint,
 } from "@/components/tables/collection-toggle"
+import { MobileFilters } from "@/components/tables/mobile-filters"
 import { TableFilterSpacer } from "@/components/tables/table-filter-field"
 import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
 import { TableExportMenu } from "@/components/tables/table-export-button"
@@ -76,7 +77,7 @@ export const TableFilterToolbar = ({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {searchRow}
-        {filterRow}
+        {filterRow ? <MobileFilters>{filterRow}</MobileFilters> : null}
       </div>
       {hideCollectionToggle ? null : <CollectionToggle />}
     </div>

@@ -7,9 +7,10 @@ import { FilterSelectField } from "@/components/tables/filter-select-field"
 import {
   getSafeTablePage,
   TablePaginationFooter,
+  DEFAULT_TABLE_PAGE_SIZE,
   type TablePageSize,
 } from "@/components/tables/table-pagination-footer"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,7 +18,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
@@ -32,6 +32,7 @@ import {
   applySortDirection,
   compareStrings,
   getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import { sanitizeSearchQuery } from "@/lib/utils/sanitize-text-input"
@@ -119,7 +120,7 @@ export const AnticheatCatalogTable = () => {
   const [sort, setSort] = useState<SortKey>("name")
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState<TablePageSize>(10)
+  const [pageSize, setPageSize] = useState<TablePageSize>(DEFAULT_TABLE_PAGE_SIZE)
   const [data, setData] = useState<CatalogPageResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -162,21 +163,6 @@ export const AnticheatCatalogTable = () => {
     void loadPage()
   }, [loadPage])
 
-  const sortOptions = useMemo(() => {
-    const base = [{ value: "name" as const, label: "Name" }]
-    if (source === "awacy") {
-      return [...base, { value: "status" as const, label: "Linux status" }]
-    }
-    if (source === "levvvel") {
-      return [
-        ...base,
-        { value: "software" as const, label: "Software" },
-        { value: "developer" as const, label: "Developer" },
-      ]
-    }
-    return [...base, { value: "appid" as const, label: "App ID" }]
-  }, [source])
-
   useEffect(() => {
     setSort("name")
     setSortDirection(getDefaultSortDirection("name"))
@@ -203,6 +189,16 @@ export const AnticheatCatalogTable = () => {
 
   const rangeStart = total === 0 ? 0 : serverOffset + 1
   const rangeEnd = Math.min(serverOffset + pageSize, total)
+
+  const sortProps = {
+    active: sort,
+    direction: sortDirection,
+    onSort: (key: SortKey) => {
+      const next = toggleSort(sort, sortDirection, key)
+      setSort(next.sort)
+      setSortDirection(next.dir)
+    },
+  }
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -277,17 +273,6 @@ export const AnticheatCatalogTable = () => {
               options={[...AWACY_STATUS_FILTER_OPTIONS]}
             />
           ) : null}
-          <TableSortControls
-            ariaLabelPrefix="Catalog sort"
-            sortKey={sort}
-            sortDirection={sortDirection}
-            onSortKeyChange={(next) => {
-              setSort(next as SortKey)
-              setSortDirection(getDefaultSortDirection(next))
-            }}
-            onSortDirectionChange={setSortDirection}
-            options={sortOptions}
-          />
         </div>
       </div>
 
@@ -316,17 +301,17 @@ export const AnticheatCatalogTable = () => {
             <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
               <TableRow className="hover:bg-transparent">
                 {source === "denuvo" ? (
-                  <TableHead className="w-24">App ID</TableHead>
+                  <SortableHead label="App ID" sortKey="appid" className="w-24" {...sortProps} />
                 ) : null}
-                <TableHead className="min-w-[12rem]">Name</TableHead>
+                <SortableHead label="Name" sortKey="name" className="min-w-[12rem]" {...sortProps} />
                 {source === "awacy" ? (
-                  <TableHead className="w-36">Linux status</TableHead>
+                  <SortableHead label="Linux status" sortKey="status" className="w-36" {...sortProps} />
                 ) : null}
                 {source !== "denuvo" ? (
-                  <TableHead className="min-w-[10rem]">Anti-cheat software</TableHead>
+                  <SortableHead label="Anti-cheat software" sortKey="software" className="min-w-[10rem]" {...sortProps} />
                 ) : null}
                 {source === "levvvel" ? (
-                  <TableHead className="min-w-[8rem]">Developer</TableHead>
+                  <SortableHead label="Developer" sortKey="developer" className="min-w-[8rem]" {...sortProps} />
                 ) : null}
               </TableRow>
             </TableHeader>

@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
 import type { DashboardGame } from "@/types/dashboard"
 
 const StatTile = ({ label, value }: { label: string; value: string }) => (
-  <div className="surface-neon rounded-lg border border-border/60 bg-muted/30 p-3">
+  <div className="rounded-lg bg-muted/30 p-3">
     <p className="text-xs text-muted-foreground">{label}</p>
     <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
   </div>
@@ -39,7 +39,7 @@ const SteamDbCalculatorTile = ({
     rel="noopener noreferrer"
     aria-label="Open SteamDB calculator in a new tab"
     className={cn(
-      "surface-neon group flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 p-3 transition-colors hover:border-primary/40 hover:bg-primary/5 motion-reduce:transition-none",
+      "group flex items-center gap-3 rounded-lg border border-transparent bg-muted/30 p-3 transition-colors hover:border-primary/40 hover:bg-primary/5 motion-reduce:transition-none",
       className
     )}
   >
@@ -67,7 +67,7 @@ const MostPlayedTile = ({
   game: DashboardGame | null
   onOpenDetail: (appid: number) => void
 }) => (
-  <div className="surface-neon rounded-lg border border-border/60 bg-muted/30 p-3">
+  <div className="rounded-lg bg-muted/30 p-3">
     <p className="text-xs text-muted-foreground">Most played game</p>
     {game ? (
       <div className="mt-2 flex min-w-0 items-start gap-2">
@@ -93,7 +93,7 @@ const MostPlayedTile = ({
         <div className="min-w-0">
           <button
             type="button"
-            className="link-game line-clamp-2 text-left text-sm font-semibold leading-snug text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="link-game line-clamp-2 text-left text-sm font-semibold leading-snug text-foreground"
             onClick={() => onOpenDetail(game.appid)}
             aria-label={`Open details for ${game.name}`}
           >

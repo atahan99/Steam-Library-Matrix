@@ -8,6 +8,22 @@ export const applySortDirection = (
 export const getDefaultSortDirection = (key: string): SortDirection =>
   key === "name" ? "asc" : "desc"
 
+/** Header click: flip the active column, otherwise switch to the new column in its default direction. */
+export const toggleSort = <K extends string>(
+  active: K,
+  direction: SortDirection,
+  key: K
+): { sort: K; dir: SortDirection; page: 1 } => ({
+  sort: key,
+  dir:
+    active === key
+      ? direction === "asc"
+        ? "desc"
+        : "asc"
+      : getDefaultSortDirection(key),
+  page: 1,
+})
+
 export const compareStrings = (
   a: string,
   b: string,

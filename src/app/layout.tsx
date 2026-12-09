@@ -22,7 +22,11 @@ const firaCode = Fira_Code({
 })
 
 export const metadata: Metadata = {
-  title: APP_NAME,
+  // Self-hosted: set APP_URL to the address people open, so shared links carry absolute image URLs.
+  metadataBase: new URL(
+    process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? 3000}`
+  ),
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description:
     "Import your public Steam library, enrich games with compatibility and completion data, and explore everything in one dashboard.",
   openGraph: {

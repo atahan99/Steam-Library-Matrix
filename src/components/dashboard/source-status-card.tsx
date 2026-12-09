@@ -43,10 +43,10 @@ type SourceStatusCardProps = {
 type StatusChip = "ok" | "partial" | "stale" | "empty" | "unknown"
 
 const statusChipLabel: Record<StatusChip, string> = {
-  ok: "OK",
-  partial: "Partial",
-  stale: "Stale",
-  empty: "Empty",
+  ok: "Up to date",
+  partial: "Partly fetched",
+  stale: "Needs refresh",
+  empty: "No data yet",
   unknown: "Unknown",
 }
 
@@ -90,7 +90,6 @@ const resolveStatusChip = (
 
 export const SourceStatusCard = ({
   title,
-  source,
   jobKind,
   directEndpoint,
   lastChecked,
@@ -124,11 +123,11 @@ export const SourceStatusCard = ({
 
   const coveragePercent =
     totalGames > 0 ? Math.round((withData / totalGames) * 100) : 0
-  const missingTimes = Math.max(0, totalGames - withData)
+  const notFetched = Math.max(0, totalGames - withData)
   const pendingLookup =
     resolvedCount !== undefined
       ? Math.max(0, totalGames - Math.max(resolvedCount, withData))
-      : missingTimes
+      : notFetched
 
   const secondaryCoveragePercent =
     secondaryCoverage && secondaryCoverage.total > 0
@@ -148,7 +147,8 @@ export const SourceStatusCard = ({
       <div className="flex items-center justify-between text-xs">
         <span>{label}</span>
         <span className="font-medium text-foreground">
-          {withDataCount} / {totalCount} ({percent}%)
+          {withDataCount.toLocaleString("en-US")} of{" "}
+          {totalCount.toLocaleString("en-US")} ({percent}%)
         </span>
       </div>
       <div
@@ -252,7 +252,7 @@ export const SourceStatusCard = ({
   }
 
   return (
-    <Card className="surface-neon">
+    <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="text-base">{title}</CardTitle>
@@ -310,17 +310,22 @@ export const SourceStatusCard = ({
             ) : null}
           </div>
         ) : null}
-        <p>Source: {source}</p>
         <p>
           Last checked:{" "}
           {lastChecked ? formatDateTimeDisplay(lastChecked) : "—"}
         </p>
-        <p>Missing times: {missingTimes}</p>
-        {resolvedCount !== undefined && pendingLookup > 0 ? (
-          <p>Pending lookup: {pendingLookup}</p>
+        {notFetched > 0 ? (
+          <p>
+            Not yet fetched: {notFetched.toLocaleString("en-US")}
+            {resolvedCount !== undefined && pendingLookup < notFetched
+              ? ` (${(notFetched - pendingLookup).toLocaleString("en-US")} checked, nothing found)`
+              : ""}
+          </p>
         ) : null}
         {coverageNote ? <p>{coverageNote}</p> : null}
-        <p>Failed lookups (last run): {failed}</p>
+        {failed > 0 ? (
+          <p>Failed in the last run: {failed.toLocaleString("en-US")}</p>
+        ) : null}
         {errorMessage ? (
           <p className="text-destructive">{errorMessage}</p>
         ) : null}

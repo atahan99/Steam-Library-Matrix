@@ -23,6 +23,7 @@ const OsIconCell = ({
 
   return (
     <span
+      role="img"
       className={cn(
         "inline-flex shrink-0",
         muted && "opacity-35 grayscale"
@@ -47,7 +48,7 @@ export const OsSupportIcons = ({ game }: { game: DashboardGame }) => {
   const unknown = !hasPlatformData(game)
 
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Operating system support">
+    <div className="flex w-max items-center gap-1.5" role="group" aria-label="Operating system support">
       <OsIconCell
         platform="windows"
         supported={isWindowsSupported(game)}

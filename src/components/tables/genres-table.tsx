@@ -40,13 +40,13 @@ import {
   TABLE_GAME_COLUMN_CELL_CLASS,
   TABLE_GAME_COLUMN_HEAD_CLASS,
 } from "@/components/tables/table-game-column"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
 import { parseGenreLabels } from "@/lib/utils/genre-label"
 import {
   compareNumbers,
   compareStrings,
   compareWithTiebreaker,
-  getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import type { DashboardGame } from "@/types/dashboard"
@@ -80,11 +80,6 @@ const serializeGenresUrl = (state: GenresUrlState) => ({
   ...serializeBaseTableUrlFields(state, state.sort),
   genre: state.genre !== "all" ? state.genre : undefined,
 })
-
-const GENRES_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "playtime", label: "Playtime" },
-] as const
 
 const compareGenreGames = (
   a: DashboardGame,
@@ -193,6 +188,12 @@ export const GenresTable = ({
   const paged = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const searchHandlers = createTableSearchHandlers(setUrl)
 
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <TableFilterToolbar
@@ -220,20 +221,6 @@ export const GenresTable = ({
               options={genreOptions}
               className="min-w-[11rem]"
             />
-            <TableSortControls
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              options={[...GENRES_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-              ariaLabelPrefix="genres-sort"
-            />
           </div>
         }
       />
@@ -256,9 +243,9 @@ export const GenresTable = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
               <TableHead>{mode === "tags" ? "Top tags" : "Genres"}</TableHead>
-              <TableHead>Playtime</TableHead>
+              <SortableHead label="Playtime" sortKey="playtime" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>

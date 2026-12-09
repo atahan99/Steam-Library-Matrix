@@ -14,7 +14,6 @@ import {
   useGameSearch,
 } from "@/components/dashboard/dashboard-context"
 import { DashboardStatusButton } from "@/components/dashboard/sync-status-indicator"
-import { APP_NAME } from "@/lib/brand"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 
 export const DashboardHeader = () => {
@@ -39,7 +38,7 @@ export const DashboardHeader = () => {
       setSyncPollKey((key) => key + 1)
       toast.success("Full sync started", {
         description:
-          "Library re-imported. Enrichment jobs are queued — hover Status for progress.",
+          "Library re-imported. Enrichment jobs are queued. Open the sync status for progress.",
       })
     } catch (err) {
       notifyRefreshError(
@@ -55,7 +54,7 @@ export const DashboardHeader = () => {
     : "Never"
 
   return (
-    <header className="border-neon-bottom sticky top-0 z-40 grid h-(--header-height) shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center sm:grid-cols-[1fr_auto_1fr] gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="border-neon-bottom sticky top-0 z-40 grid h-(--header-height) shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="flex min-w-0 items-center gap-3">
         <SidebarTrigger />
         <Link
@@ -77,9 +76,6 @@ export const DashboardHeader = () => {
           </p>
         </div>
       </div>
-      <p className="text-brand-neon pointer-events-none hidden truncate whitespace-nowrap text-sm font-bold justify-self-center sm:block md:text-base">
-        {APP_NAME}
-      </p>
       <div className="flex shrink-0 items-center justify-end justify-self-end gap-1 sm:gap-2">
         <Button
           variant="outline"
@@ -104,6 +100,7 @@ export const DashboardHeader = () => {
         </Button>
         <DashboardStatusButton
           steamid={profile.steamid}
+          lastSynced={profile.lastSyncedAt ? lastSynced : undefined}
           refreshKey={syncPollKey}
           refreshing={refreshing}
           onRefresh={() => {

@@ -36,7 +36,8 @@ import { SourceLink } from "@/components/tables/source-link"
 import { TableExportMenu } from "@/components/tables/table-export-button"
 import { TableFilterSpacer } from "@/components/tables/table-filter-field"
 import { TableGameSearchInput } from "@/components/tables/table-game-search-input"
-import { TableSortControls } from "@/components/tables/table-sort-controls"
+import { SortableHead } from "@/components/tables/sortable-head"
+import { MobileFilters } from "@/components/tables/mobile-filters"
 import type { DashboardGame } from "@/types/dashboard"
 import { classifyHltbLookupOutcome } from "@/lib/enrichment/hltb-lookup-outcome"
 
@@ -75,7 +76,7 @@ import {
   compareNumbers,
   compareStrings,
   compareWithTiebreaker,
-  getDefaultSortDirection,
+  toggleSort,
   type SortDirection,
 } from "@/lib/utils/table-sort"
 import {
@@ -118,15 +119,6 @@ const serializeHltbUrl = (state: HltbUrlState) => ({
   ...serializeBaseTableUrlFields(state, state.sort),
   missing: state.missing ? "1" : undefined,
 })
-
-const HLTB_SORT_OPTIONS = [
-  { value: "name", label: "Name" },
-  { value: "playtime", label: "User playtime" },
-  { value: "mainStory", label: "Main story" },
-  { value: "mainExtra", label: "Main + extra" },
-  { value: "completionist", label: "Completionist" },
-  { value: "confidence", label: "Confidence" },
-] as const
 
 const compareHltbGames = (
   a: DashboardGame,
@@ -258,6 +250,12 @@ export const HltbTable = () => {
     safePage * pageSize
   )
 
+  const sortProps = {
+    active: sortKey,
+    direction: sortDirection,
+    onSort: (key: SortKey) => setUrl(toggleSort(sortKey, sortDirection, key)),
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -290,33 +288,22 @@ export const HltbTable = () => {
               />
             </TableFilterSpacer>
           </div>
-          <div className="flex flex-wrap items-start gap-3 md:flex-nowrap">
-            <TableSortControls
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              options={[...HLTB_SORT_OPTIONS]}
-              onSortKeyChange={(key) => {
-                setUrl({
-                  sort: key as SortKey,
-                  dir: getDefaultSortDirection(key),
-                  page: 1,
-                })
-              }}
-              onSortDirectionChange={(dir) => setUrl({ dir, page: 1 })}
-            />
-            <FilterSelectField
-              id="hltb-length-filter"
-              title="Length"
-              value={lengthFilter}
-              onValueChange={(v) => setLengthFilter(v ?? "all")}
-              options={[
-                { value: "all", label: "All lengths" },
-                { value: "short", label: "Short (<10h)" },
-                { value: "medium", label: "Medium (10–40h)" },
-                { value: "long", label: "Long (40h+)" },
-              ]}
-            />
-          </div>
+          <MobileFilters>
+            <div className="flex flex-wrap items-start gap-3 md:flex-nowrap">
+              <FilterSelectField
+                id="hltb-length-filter"
+                title="Length"
+                value={lengthFilter}
+                onValueChange={(v) => setLengthFilter(v ?? "all")}
+                options={[
+                  { value: "all", label: "All lengths" },
+                  { value: "short", label: "Short (<10h)" },
+                  { value: "medium", label: "Medium (10–40h)" },
+                  { value: "long", label: "Long (40h+)" },
+                ]}
+              />
+            </div>
+          </MobileFilters>
         </div>
         <CollectionToggle />
       </div>
@@ -350,14 +337,14 @@ export const HltbTable = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className={TABLE_GAME_COLUMN_HEAD_CLASS}>Game</TableHead>
-              <TableHead>User playtime</TableHead>
-              <TableHead>Main story</TableHead>
-              <TableHead>Main + extra</TableHead>
-              <TableHead>Completionist</TableHead>
+              <SortableHead label="Game" sortKey="name" className={TABLE_GAME_COLUMN_HEAD_CLASS} {...sortProps} />
+              <SortableHead label="User playtime" sortKey="playtime" {...sortProps} />
+              <SortableHead label="Main story" sortKey="mainStory" {...sortProps} />
+              <SortableHead label="Main + extra" sortKey="mainExtra" {...sortProps} />
+              <SortableHead label="Completionist" sortKey="completionist" {...sortProps} />
               <TableHead>All styles</TableHead>
               <TableHead>Δ vs main</TableHead>
-              <TableHead>Confidence</TableHead>
+              <SortableHead label="Confidence" sortKey="confidence" {...sortProps} />
             </TableRow>
           </TableHeader>
           <TableBody>

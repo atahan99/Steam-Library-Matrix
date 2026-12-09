@@ -4,10 +4,10 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { NeonGradientCard } from "@/components/ui/neon-gradient-card"
-import { cn } from "@/lib/utils"
 import { validateSteamProfileInput } from "@/lib/steam/parse-steam-input"
 import { sanitizeSteamProfileInputDraft } from "@/lib/utils/sanitize-text-input"
 import { setActiveSteamid } from "@/lib/session/active-profile"
@@ -23,6 +23,8 @@ export const SteamProfileForm = () => {
   const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Set when Import is pressed with empty or invalid input; shown inline, not as a failed import.
+  const [submitHint, setSubmitHint] = useState<string | null>(null)
 
   const validationError = useMemo(() => {
     const trimmed = input.trim()
@@ -31,11 +33,12 @@ export const SteamProfileForm = () => {
     return result.ok ? null : result.error
   }, [input])
 
-  const canSubmit = Boolean(input.trim()) && validationError === null
+  const inlineError = validationError ?? submitHint
 
   const handleInputChange = (value: string) => {
     setInput(sanitizeSteamProfileInputDraft(value))
     if (error) setError(null)
+    if (submitHint) setSubmitHint(null)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,7 +46,7 @@ export const SteamProfileForm = () => {
     const trimmed = sanitizeSteamProfileInputDraft(input).trim()
     const clientValidation = validateSteamProfileInput(trimmed)
     if (!clientValidation.ok) {
-      setError(clientValidation.error)
+      setSubmitHint(clientValidation.error)
       return
     }
 
@@ -103,28 +106,27 @@ export const SteamProfileForm = () => {
       >
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <Input
-              className="landing-input"
-              placeholder="https://steamcommunity.com/id/example"
-              value={input}
-              onChange={(e) => handleInputChange(e.target.value)}
-              aria-label="Steam profile URL or ID"
-              aria-invalid={validationError ? true : undefined}
-              disabled={loading}
-              autoComplete="off"
-              spellCheck={false}
-              inputMode="url"
-            />
-            <div className="flex justify-center">
-              <Button
-                type="submit"
-                size="sm"
-                className="min-w-36 px-5 shadow-[0_0_16px_-6px_var(--neon-glow)]"
-                disabled={loading || !canSubmit}
-              >
-                {loading ? "Importing…" : "Import library"}
-              </Button>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="steam-profile-input">Steam profile URL or ID</Label>
+              <Input
+                id="steam-profile-input"
+                className="landing-input"
+                placeholder="https://steamcommunity.com/id/example"
+                value={input}
+                onChange={(e) => handleInputChange(e.target.value)}
+                aria-invalid={inlineError ? true : undefined}
+                aria-describedby={
+                  inlineError || error ? "steam-profile-error" : undefined
+                }
+                disabled={loading}
+                autoComplete="off"
+                spellCheck={false}
+                inputMode="url"
+              />
             </div>
+            <Button type="submit" className="landing-cta" disabled={loading}>
+              {loading ? "Importing…" : "Import library"}
+            </Button>
             {loading ? (
               <p className="text-xs text-muted-foreground">
                 Fetching your library from Steam. Wishlist sync continues in the
@@ -133,13 +135,21 @@ export const SteamProfileForm = () => {
             ) : null}
           </form>
           {error ? (
-            <Alert variant="destructive" className="mt-4">
+            <Alert
+              id="steam-profile-error"
+              variant="destructive"
+              className="mt-4"
+            >
               <AlertTitle>Import failed</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
-          ) : validationError ? (
-            <p className="mt-3 text-sm text-destructive" role="alert">
-              {validationError}
+          ) : inlineError ? (
+            <p
+              id="steam-profile-error"
+              className="mt-3 text-sm text-destructive"
+              role="alert"
+            >
+              {inlineError}
             </p>
           ) : null}
         </CardContent>
@@ -147,10 +157,10 @@ export const SteamProfileForm = () => {
 
       <Card
         role="note"
-        className={cn("glass-panel surface-neon ring-1")}
+        className="glass-panel ring-1"
       >
         <CardHeader className="pb-2">
-          <CardTitle className="text-center text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          <CardTitle className="text-center text-sm font-medium text-muted-foreground">
             Before you import
           </CardTitle>
         </CardHeader>
@@ -160,7 +170,7 @@ export const SteamProfileForm = () => {
               <li key={note} className="flex gap-2.5 text-left">
                 <span
                   aria-hidden
-                  className="mt-2 size-1.5 shrink-0 rounded-full bg-accent shadow-[0_0_6px_var(--neon-glow-accent)]"
+                  className="mt-2 size-1.5 shrink-0 rounded-full bg-accent"
                 />
                 <span>{note}</span>
               </li>
