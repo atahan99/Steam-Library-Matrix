@@ -160,7 +160,7 @@ html.dark[data-theme="wild-party"] {
   --card-foreground: oklch(0.9657 0.0216 309.5636);
   --popover: oklch(0.1266 0.0528 299.4909);
   --popover-foreground: oklch(0.9657 0.0216 309.5636);
-  --primary: oklch(0.6182 0.2788 321.6143);
+  --primary: oklch(0.6052 0.2788 321.6143);
   --primary-foreground: oklch(1.0000 0 0);
   --secondary: oklch(0.7858 0.1553 166.4670);
   --secondary-foreground: oklch(0 0 0);
@@ -186,7 +186,7 @@ html.dark[data-theme="wild-party"] {
   --sidebar-accent-foreground: oklch(0 0 0);
   --sidebar-border: oklch(0.1942 0.0797 297.6503);
   --sidebar-ring: oklch(0.6182 0.2788 321.6143);
-  --neon-glow: color-mix(in oklch, oklch(0.6182 0.2788 321.6143) 35%, transparent);
+  --neon-glow: color-mix(in oklch, oklch(0.6052 0.2788 321.6143) 35%, transparent);
   --neon-glow-accent: color-mix(in oklch, oklch(0.7786 0.1489 226.0174) 28%, transparent);
 }
 
@@ -198,8 +198,8 @@ html.dark[data-theme="apotheosis-mint-midnight"] {
   --card-foreground: oklch(0.8871 0.1828 166.5465);
   --popover: oklch(0 0 0);
   --popover-foreground: oklch(0.8871 0.1828 166.5465);
-  --primary: oklch(0.5038 0.2937 285.3753);
-  --primary-foreground: oklch(0.8871 0.1828 166.5465);
+  --primary: oklch(0.6450 0.2937 285.3753);
+  --primary-foreground: oklch(0.1448 0 0);
   --secondary: oklch(0.3451 0.2089 279.9220);
   --secondary-foreground: oklch(0.8653 0.1475 204.0171);
   --muted: oklch(0.1888 0.1055 292.0750);
@@ -224,7 +224,7 @@ html.dark[data-theme="apotheosis-mint-midnight"] {
   --sidebar-accent-foreground: oklch(0.8871 0.1828 166.5465);
   --sidebar-border: oklch(0.3451 0.2089 279.9220);
   --sidebar-ring: oklch(0.8871 0.1828 166.5465);
-  --neon-glow: color-mix(in oklch, oklch(0.5038 0.2937 285.3753) 35%, transparent);
+  --neon-glow: color-mix(in oklch, oklch(0.6450 0.2937 285.3753) 35%, transparent);
   --neon-glow-accent: color-mix(in oklch, oklch(0.3451 0.2089 279.9220) 28%, transparent);
 }
 
@@ -317,7 +317,7 @@ html.dark[data-theme="son-of-anton"] {
   --secondary: oklch(0.2205 0.0116 285.4070);
   --secondary-foreground: oklch(0.9084 0.0081 286.2374);
   --muted: oklch(0.5405 0.0153 262.3435);
-  --muted-foreground: oklch(0.7049 0.0156 264.4681);
+  --muted-foreground: oklch(0.8449 0.2108 148.3467);
   --accent: oklch(0.3875 0.1266 25.3421);
   --accent-foreground: oklch(0.9701 0.0041 91.4464);
   --destructive: oklch(0.6509 0.2358 30.7449);
@@ -337,7 +337,7 @@ html.dark[data-theme="son-of-anton"] {
   --sidebar-accent: oklch(0.3875 0.1266 25.3421);
   --sidebar-accent-foreground: oklch(0.9701 0.0041 91.4464);
   --sidebar-border: oklch(0.3186 0.0544 147.4977);
-  --sidebar-ring: oklch(0.8449 0.2108 148.3467);
+  --sidebar-ring: oklch(0.3875 0.1266 25.3421);
   --neon-glow: color-mix(in oklch, oklch(0.8449 0.2108 148.3467) 35%, transparent);
   --neon-glow-accent: color-mix(in oklch, oklch(0.3875 0.1266 25.3421) 28%, transparent);
 }

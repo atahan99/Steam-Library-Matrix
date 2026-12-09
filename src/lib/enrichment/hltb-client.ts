@@ -37,7 +37,6 @@ export type HltbSearchHit = {
   comp100Seconds: number | null
   compAllSeconds: number | null
   compAllCount: number
-  similarity: number
   imageUrl?: string
   reviewScore?: number | null
   platforms?: string[]
@@ -274,7 +273,12 @@ export const searchHltbGames = async (
     data?: RawSearchRow[]
   }
 
-  return (json.data ?? []).map((row) => ({
+  // A changed response shape must fail as transient, not be cached as "no results".
+  if (!Array.isArray(json.data)) {
+    throw new Error("HLTB search response has no data array")
+  }
+
+  return json.data.map((row) => ({
     gameId: String(row.game_id),
     gameName: row.game_name,
     profileSteam: row.profile_steam ? Number(row.profile_steam) : null,
@@ -283,7 +287,6 @@ export const searchHltbGames = async (
     comp100Seconds: row.comp_100 ?? null,
     compAllSeconds: row.comp_all ?? null,
     compAllCount: row.comp_all_count ?? 0,
-    similarity: calcNameSimilarity(row.game_name, query),
     imageUrl: row.game_image ? `${IMAGE_BASE}${row.game_image}` : undefined,
     reviewScore: row.review_score ?? null,
     platforms: row.profile_platform

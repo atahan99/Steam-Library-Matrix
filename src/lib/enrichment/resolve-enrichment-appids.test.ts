@@ -171,6 +171,26 @@ describe("resolveAppidsForSource", () => {
     expect(rows).toEqual([{ appid: 200, name: "Retryable" }])
   })
 
+  it("force re-evaluates fresh HLTB matches and confirmed-absent rows", async () => {
+    // Any DB read here would mean a freshness or absence filter ran.
+    const select = vi.fn()
+    mockedGetDb.mockReturnValue({ select } as never)
+    const games = [
+      { appid: 100, name: "Fresh match" },
+      { appid: 200, name: "Confirmed absent" },
+    ]
+    mockedGetProfileGamesForEnrichment.mockResolvedValue(games)
+
+    const rows = await resolveAppidsForSource("hltb", {
+      steamid: "76561198000000001",
+      force: true,
+      missingOnly: false,
+    })
+
+    expect(rows).toEqual(games)
+    expect(select).not.toHaveBeenCalled()
+  })
+
   it("caches protondb checked recently regardless of tier, but re-queues stale rows", async () => {
     const stale = new Date(Date.now() - 200 * 60 * 60 * 1000) // older than the 168h TTL
     const select = vi.fn().mockReturnValue(

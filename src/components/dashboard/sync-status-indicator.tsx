@@ -78,7 +78,7 @@ export const DashboardStatusButton = ({
 
   const detail = isSyncing
     ? etaLabel
-      ? `About ${etaLabel} remaining`
+      ? `${etaLabel} remaining`
       : etaPending
         ? "Estimating time remaining…"
         : `${activeJobCount} background job${activeJobCount === 1 ? "" : "s"} running`

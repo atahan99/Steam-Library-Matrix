@@ -79,9 +79,11 @@ export const DashboardSidebar = ({ steamid }: { steamid: string }) => {
         <SidebarGroup className="flex-1">
           <SidebarGroupLabel>Sections</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {renderNavItems(dashboardSectionNavItems, base, pathname)}
-            </SidebarMenu>
+            <nav aria-label="Sections">
+              <SidebarMenu>
+                {renderNavItems(dashboardSectionNavItems, base, pathname)}
+              </SidebarMenu>
+            </nav>
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarMenu className="p-2">

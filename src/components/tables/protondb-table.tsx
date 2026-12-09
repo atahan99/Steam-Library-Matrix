@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import { formatDateDisplay } from "@/lib/utils/format-datetime"
 import {
+  useDashboard,
   useDashboardCollection,
   useGameDetail,
 } from "@/components/dashboard/dashboard-context"
@@ -13,6 +14,7 @@ import {
   type BaseTableUrlFields,
 } from "@/lib/dashboard/table-url-params"
 import { useTableGames } from "@/hooks/use-table-games"
+import { useSyncStatus } from "@/hooks/use-sync-status"
 import {
   CollectionToggle,
   WishlistEmptyHint,
@@ -176,6 +178,21 @@ type ProtonDbTableProps = {
   onTierFilterChange?: (tier: ProtonChartFilter) => void
 }
 
+// Mounted only when the hint applies, so the extra status poll runs only then.
+const DeckUnknownHint = () => {
+  const { profile } = useDashboard()
+  const { loading, isActive } = useSyncStatus(profile.steamid)
+  // A running sync is what fills Deck statuses: the advice only applies once it is idle.
+  if (loading || isActive) return null
+  return (
+    <p className="text-sm text-status-warn">
+      Many library games show Deck status as Unknown. Re-sync your Steam library
+      on Data Status or run Steam app details to refresh Verified / Playable /
+      Unsupported badges.
+    </p>
+  )
+}
+
 export const ProtonDbTable = ({
   tierFilter: controlledTierFilter,
   onTierFilterChange,
@@ -337,13 +354,7 @@ export const ProtonDbTable = ({
 
       <WishlistEmptyHint />
 
-      {showDeckLibraryHint ? (
-        <p className="text-sm text-status-warn">
-          Many library games show Deck status as Unknown. Re-sync your Steam library
-          on Data Status or run Steam app details to refresh Verified / Playable /
-          Unsupported badges.
-        </p>
-      ) : null}
+      {showDeckLibraryHint ? <DeckUnknownHint /> : null}
 
       <div className="flex flex-wrap gap-4">
         <div className="flex items-center gap-2">

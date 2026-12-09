@@ -18,7 +18,6 @@ const macCompatGame = game({
     native: "perfect",
     rosetta2: "unknown",
     crossover: "unknown",
-    parallels: "unknown",
     lastCheckedAt: "2026-01-01T00:00:00.000Z",
   },
   steamDetails: {
@@ -56,7 +55,6 @@ describe("filterMacTableGames", () => {
         native: "perfect",
         rosetta2: "unknown",
         crossover: "unknown",
-        parallels: "unknown",
         lastCheckedAt: "2026-01-01T00:00:00.000Z",
       },
       steamDetails: {

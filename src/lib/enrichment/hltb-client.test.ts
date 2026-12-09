@@ -58,4 +58,14 @@ describe("hltb-client session", () => {
     await expect(searchHltbGames("a")).resolves.toEqual([])
     expect(homepageFetches()).toBe(2)
   })
+
+  it("throws when the response has no data array, so a changed API is not read as no results", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === "https://howlongtobeat.com/") return new Response("<html></html>")
+      if (url.includes("/init")) return json({ token: "t" })
+      return json({ results: [] })
+    })
+    const { searchHltbGames } = await import("@/lib/enrichment/hltb-client")
+    await expect(searchHltbGames("a")).rejects.toThrow("HLTB search response has no data array")
+  })
 })

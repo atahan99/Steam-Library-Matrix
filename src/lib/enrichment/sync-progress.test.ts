@@ -160,7 +160,8 @@ describe("computeSyncProgressFromSources with running jobs", () => {
     const anticheat = result.sources.find((s) => s.key === "anticheat")!
     expect(anticheat.percent).toBe(70)
     expect(anticheat.refreshing).toEqual({ done: 70, total: 100 })
-    expect(result.percent).toBe(85)
+    // overall counts processed units only: the refresh pass does not pull it down
+    expect(result.percent).toBe(99)
     expect(result.isComplete).toBe(false)
     expect(result.activeJobCount).toBe(1)
   })
@@ -174,6 +175,21 @@ describe("computeSyncProgressFromSources with running jobs", () => {
     expect(result.activeJobCount).toBe(0)
     expect(result.isComplete).toBe(true)
     expect(result.percent).toBe(100)
+  })
+
+  it("never decreases as a job's refresh pass advances", () => {
+    const at = (done: number, processed: number) =>
+      computeSyncProgressFromSources({
+        sources: [row("app_details", 100, processed), row("anticheat", 100, 100)],
+        enrichTotal: 100,
+        activeJobs: [
+          { kind: "app_details", status: "running", position: { done: 0, total: 100 } },
+          { kind: "anticheat", status: "running", position: { done, total: 100 } },
+        ],
+      }).percent
+    const seen = [at(0, 40), at(10, 50), at(60, 60), at(90, 90)]
+    expect(seen).toEqual([70, 75, 80, 95])
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1])
   })
 
   it("caps at 99% when coverage is full but a job is still running", () => {

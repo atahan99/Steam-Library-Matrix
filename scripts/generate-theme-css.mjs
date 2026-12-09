@@ -43,6 +43,19 @@ const THEMES = [
   },
 ]
 
+/**
+ * Local fixes applied over the fetched tokens, so WCAG AA (4.5:1) holds for
+ * primary-foreground on primary and primary as text on background.
+ * Checked by src/lib/theme/theme-contrast.test.ts.
+ */
+const OVERRIDES = {
+  "wild-party": { primary: "oklch(0.6052 0.2788 321.6143)" },
+  "apotheosis-mint-midnight": {
+    primary: "oklch(0.6450 0.2937 285.3753)",
+    "primary-foreground": "oklch(0.1448 0 0)",
+  },
+}
+
 const SHADCN_KEYS = [
   "background",
   "foreground",
@@ -130,7 +143,10 @@ const main = async () => {
       continue
     }
 
-    const dark = data.cssVars?.dark ?? data.cssVars?.theme ?? {}
+    const dark = {
+      ...(data.cssVars?.dark ?? data.cssVars?.theme ?? {}),
+      ...OVERRIDES[theme.id],
+    }
     const primary = dark.primary ?? "oklch(0.72 0.2 280)"
     const accent = dark.accent ?? primary
 

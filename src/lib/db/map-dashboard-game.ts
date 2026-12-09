@@ -7,7 +7,9 @@ import { resolveDenuvoDisplayState } from "@/lib/steam/denuvo/resolve-denuvo-dis
 import { resolveGameIconUrl } from "@/lib/utils/game-icon-url"
 import { resolveSteamDeckCompatibility } from "@/lib/utils/detect-steam-deck"
 import { parseReleaseDate } from "@/lib/utils/parse-release-date"
-import type { DashboardGame, ProtonDbTier } from "@/types/dashboard"
+import { pickVrCategoryLabels } from "@/lib/utils/detect-vr-devices"
+import { parseGenreLabels } from "@/lib/utils/genre-label"
+import type { DashboardGameFull, ProtonDbTier } from "@/types/dashboard"
 
 export type { SteamGameJoinRow } from "@/lib/db/steam-game-join-types"
 
@@ -56,7 +58,7 @@ export const mapSteamGameToDashboard = (
   options?: {
     achievements?: AchievementJoinInput | null
   }
-): DashboardGame => {
+): DashboardGameFull => {
   const details = gameTyped.steamAppDetails
   const hltb = gameTyped.howlongtobeatEntry
   const ac = gameTyped.anticheatEntry
@@ -175,7 +177,8 @@ export const mapSteamGameToDashboard = (
           type: details.type ?? undefined,
           platforms: details.platforms,
           categories: details.categories,
-          genres: details.genres,
+          vrCategories: pickVrCategoryLabels(details.categories),
+          genres: details.genres ? parseGenreLabels(details.genres) : undefined,
           vrSupported: vr.vrSupported,
           vrOnly: vr.vrOnly,
           steamDeckCompatibility,

@@ -9,7 +9,12 @@ import {
   useState,
 } from "react"
 import { toast } from "sonner"
-import type { DashboardGame, DashboardPayload } from "@/types/dashboard"
+import { fromWirePayload } from "@/lib/dashboard/dashboard-wire"
+import type {
+  DashboardGame,
+  DashboardPayload,
+  DashboardPayloadWire,
+} from "@/types/dashboard"
 
 export type DashboardCollection = "library" | "wishlist"
 
@@ -32,7 +37,7 @@ type GameSearchContextValue = {
 }
 
 type DashboardProviderProps = {
-  value: DashboardPayload
+  value: DashboardPayloadWire
   children: React.ReactNode
 }
 
@@ -45,13 +50,15 @@ export const DashboardProvider = ({
   value,
   children,
 }: DashboardProviderProps) => {
-  const [payload, setPayload] = useState(value)
+  const [wire, setWire] = useState(value)
+  // The server sends a slim form; rebuild the derived fields once per payload.
+  const payload = useMemo(() => fromWirePayload(wire), [wire])
   const [collection, setCollection] = useState<DashboardCollection>("library")
   const [selectedAppId, setSelectedAppId] = useState<number | null>(null)
   const [gameSearchOpen, setGameSearchOpen] = useState(false)
 
   useEffect(() => {
-    setPayload(value)
+    setWire(value)
   }, [value])
 
   const refreshDashboard = useCallback(async () => {
@@ -60,8 +67,7 @@ export const DashboardProvider = ({
       const json = (await res.json().catch(() => ({}))) as { error?: string }
       throw new Error(json.error ?? "Failed to refresh dashboard data")
     }
-    const next = (await res.json()) as DashboardPayload
-    setPayload(next)
+    setWire((await res.json()) as DashboardPayloadWire)
   }, [payload.profile.steamid])
 
   const allGames = useMemo(

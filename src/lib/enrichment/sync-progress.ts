@@ -136,12 +136,12 @@ export const computeSyncProgressFromSources = (input: {
 
   const totalUnits = sources.reduce((sum, source) => sum + source.total, 0)
   const processedUnits = sources.reduce((sum, source) => sum + source.processed, 0)
-  const weightedPercent =
-    totalUnits > 0
-      ? Math.round(sources.reduce((sum, s) => sum + s.percent * s.total, 0) / totalUnits)
-      : 100
+  // Processed units only: a refresh pass re-checks games already counted, so mixing in its
+  // position (the per-source rows do) would make the overall figure go backwards.
+  const processedPercent =
+    totalUnits > 0 ? Math.round((processedUnits / totalUnits) * 100) : 100
   // Never claim 100% while a job still has work in hand.
-  const percent = activeEnrichmentJobs.length > 0 ? Math.min(weightedPercent, 99) : weightedPercent
+  const percent = activeEnrichmentJobs.length > 0 ? Math.min(processedPercent, 99) : processedPercent
 
   const allMissingDone = sources.every((source) => source.missing === 0)
   const isComplete = allMissingDone && activeEnrichmentJobs.length === 0

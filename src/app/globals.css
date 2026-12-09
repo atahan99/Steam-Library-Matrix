@@ -167,7 +167,7 @@ html.dark[data-theme="cyberpunk"] {
   --popover: oklch(0.22 0.058 281 / 0.96);
   --popover-foreground: oklch(0.94 0.02 260);
   --primary: oklch(0.72 0.31 341);
-  --primary-foreground: oklch(0.98 0.01 260);
+  --primary-foreground: oklch(0.27 0.01 260); /* dark text: white on this pink is 3.1:1 */
   --secondary: oklch(0.22 0.05 281);
   --secondary-foreground: oklch(0.94 0.02 260);
   --muted: oklch(0.18 0.048 281);

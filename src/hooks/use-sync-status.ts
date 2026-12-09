@@ -66,7 +66,13 @@ export const useSyncStatus = (steamid: string) => {
         atMs: now,
       })
 
-      if (json.processedUnits > (rateRef.current?.processedUnits ?? -1)) {
+      // Measure the rate from the start of this sync, not from the previous poll: a 5 s window
+      // flips between a noisy rate and the job fallback whenever a poll sees no new units.
+      if (
+        !json.isActive ||
+        !rateRef.current ||
+        json.processedUnits < rateRef.current.processedUnits
+      ) {
         rateRef.current = { processedUnits: json.processedUnits, atMs: now }
       }
 

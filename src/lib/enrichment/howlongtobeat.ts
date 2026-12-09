@@ -2,6 +2,7 @@
  * HowLongToBeat is an unofficial enrichment source.
  * The lookup API may break without notice — failures must not block the dashboard.
  */
+import { eq } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import { howlongtobeatEntries } from "@/lib/db/schema"
 import {
@@ -13,8 +14,10 @@ import {
 import {
   buildSearchQuery,
   evaluateHltbDetailAcceptance,
+  isAcceptableHltbName,
   pickBestHltbHit,
   resolveHltbSearchQueries,
+  type HltbMatchResult,
 } from "@/lib/enrichment/hltb-match"
 import { delay } from "@/lib/utils/delay"
 const DELAY_MS = 400
@@ -78,41 +81,59 @@ const upsertHltbSuccessRow = async (row: HltbUpsertRow) => {
 
 const upsertHltbNegativeCache = async (
   appid: number,
-  reason: string,
-  partial?: {
-    hltbId?: string | null
-    matchedName?: string | null
-    matchConfidence?: number | null
-  }
+  gameName: string,
+  reason: string
 ) => {
   const db = getDb()
   const now = new Date()
-  const matchedName = partial?.matchedName ?? `[${reason}]`
+
+  const [existing] = await db
+    .select({
+      matchedName: howlongtobeatEntries.matchedName,
+      matchConfidence: howlongtobeatEntries.matchConfidence,
+      mainStoryMinutes: howlongtobeatEntries.mainStoryMinutes,
+      mainExtraMinutes: howlongtobeatEntries.mainExtraMinutes,
+      completionistMinutes: howlongtobeatEntries.completionistMinutes,
+    })
+    .from(howlongtobeatEntries)
+    .where(eq(howlongtobeatEntries.appid, appid))
+
+  const hasTimes = Boolean(
+    existing?.mainStoryMinutes ||
+      existing?.mainExtraMinutes ||
+      existing?.completionistMinutes
+  )
+  // A miss must not wipe a good match. Confidence 1 means HLTB linked this Steam app;
+  // any other stored match stays only while the name rules still accept it.
+  if (
+    hasTimes &&
+    existing?.matchedName &&
+    ((existing.matchConfidence ?? 0) >= 1 ||
+      isAcceptableHltbName(gameName, existing.matchedName))
+  ) {
+    await db
+      .update(howlongtobeatEntries)
+      .set({ lastCheckedAt: now, updatedAt: now })
+      .where(eq(howlongtobeatEntries.appid, appid))
+    return
+  }
+
+  const negative = {
+    hltbId: null,
+    matchedName: `[${reason}]`,
+    matchConfidence: null,
+    mainStoryMinutes: null,
+    mainExtraMinutes: null,
+    completionistMinutes: null,
+    allStylesMinutes: null,
+    lastCheckedAt: now,
+    updatedAt: now,
+  }
 
   await db
     .insert(howlongtobeatEntries)
-    .values({
-      appid,
-      hltbId: partial?.hltbId ?? null,
-      matchedName,
-      matchConfidence: partial?.matchConfidence ?? null,
-      mainStoryMinutes: null,
-      mainExtraMinutes: null,
-      completionistMinutes: null,
-      allStylesMinutes: null,
-      lastCheckedAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: howlongtobeatEntries.appid,
-      set: {
-        hltbId: partial?.hltbId ?? null,
-        matchedName,
-        matchConfidence: partial?.matchConfidence ?? null,
-        lastCheckedAt: now,
-        updatedAt: now,
-      },
-    })
+    .values({ appid, ...negative })
+    .onConflictDoUpdate({ target: howlongtobeatEntries.appid, set: negative })
 }
 
 // Network errors, 401/403, 429 and 5xx are transient; other HTTP 4xx are treated as definitive.
@@ -138,12 +159,19 @@ const enrichOneGame = async (
     return { status: "failed", reason: "empty name" }
   }
 
-  let hits
-  let match
+  let match: HltbMatchResult | undefined
   try {
     for (const query of resolveHltbSearchQueries(gameName)) {
-      hits = await searchHltbGames(query)
-      match = pickBestHltbHit(hits, appid, gameName)
+      const result = pickBestHltbHit(await searchHltbGames(query), appid, gameName)
+      // Keep the best miss, so "low confidence" is not recorded as "no results".
+      if (
+        result.ok ||
+        !match ||
+        match.ok ||
+        (result.bestConfidence ?? -1) > (match.bestConfidence ?? -1)
+      ) {
+        match = result
+      }
       if (match.ok) break
     }
   } catch (err) {
@@ -252,7 +280,7 @@ export const enrichSingleHowLongToBeatGame = async (
 
   if (result.status === "skipped") {
     try {
-      await upsertHltbNegativeCache(appid, `skipped: ${result.reason}`)
+      await upsertHltbNegativeCache(appid, gameName, `skipped: ${result.reason}`)
     } catch (error) {
       console.warn(`[hltb] Negative cache upsert failed for appid ${appid}:`, error)
     }
@@ -271,7 +299,7 @@ export const enrichSingleHowLongToBeatGame = async (
   }
 
   try {
-    await upsertHltbNegativeCache(appid, `failed: ${result.reason}`)
+    await upsertHltbNegativeCache(appid, gameName, `failed: ${result.reason}`)
   } catch (error) {
     console.warn(`[hltb] Negative cache upsert failed for appid ${appid}:`, error)
   }

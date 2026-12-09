@@ -28,7 +28,7 @@ export type GenreChartFilter = string | "all"
 export type GenreMode = "genres" | "tags"
 
 // A game's top few tags describe it; all eight would inflate every slice.
-const TAGS_PER_GAME = 3
+export const TAGS_PER_GAME = 3
 const MAX_TAG_SLICES = 20
 
 export const labelsForGame = (game: DashboardGame, mode: GenreMode = "genres"): string[] =>

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
-import { fetchDashboardPayload } from "@/lib/db/dashboard"
+import { fetchDashboardWirePayload } from "@/lib/db/dashboard"
 import { isDbConfiguredAtRuntime } from "@/lib/db/client"
 import { getErrorMessage } from "@/lib/utils/get-error-message"
 import { parseSteamId } from "@/lib/steam/validate-steamid"
@@ -39,7 +39,7 @@ export default async function DashboardLayout({
 
   let data
   try {
-    data = await fetchDashboardPayload(steamid)
+    data = await fetchDashboardWirePayload(steamid)
   } catch (error) {
     console.error(`[dashboard] failed to load ${steamid}:`, error)
     const message =

@@ -123,6 +123,8 @@ describe("mapSteamGameToDashboard full join row", () => {
     expect(game.protondb?.tier).toBe("gold")
     expect(game.steamDetails?.steamDeckCompatibility).toBe("verified")
     expect(game.steamDetails?.vrSupported).toBe(true)
+    expect(game.steamDetails?.vrCategories).toEqual(["VR Support"])
+    expect(game.steamDetails?.genres).toEqual(["Action"])
     expect(game.achievements?.completionPercent).toBe(50)
   })
 })

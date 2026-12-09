@@ -26,7 +26,13 @@ import {
   steamProfiles,
 } from "@/lib/db/schema"
 import { getLatestRefreshLogBySource } from "@/lib/db/refresh-log"
-import type { DashboardGame, DashboardPayload } from "@/types/dashboard"
+import { toWireGame } from "@/lib/dashboard/dashboard-wire"
+import type {
+  DashboardGame,
+  DashboardGameDetail,
+  DashboardPayload,
+  DashboardPayloadWire,
+} from "@/types/dashboard"
 
 export const fetchDashboardPayload = async (
   steamid: string
@@ -158,9 +164,6 @@ export const fetchDashboardPayload = async (
       native: entry.native,
       rosetta2: entry.rosetta2,
       crossover: entry.crossover,
-      parallels: entry.parallels,
-      matchedName: entry.matchedName ?? undefined,
-      matchConfidence: entry.matchConfidence ?? undefined,
       lastCheckedAt: entry.lastCheckedAt,
     }
   }
@@ -232,5 +235,83 @@ export const fetchDashboardPayload = async (
     games,
     wishlistGames,
     sourceHealth,
+  }
+}
+
+/** The slim payload the dashboard layout and its API route hand to the browser. */
+export const fetchDashboardWirePayload = async (
+  steamid: string
+): Promise<DashboardPayloadWire | null> => {
+  const payload = await fetchDashboardPayload(steamid)
+  return (
+    payload && {
+      ...payload,
+      games: payload.games.map(toWireGame),
+      wishlistGames: payload.wishlistGames.map(toWireGame),
+    }
+  )
+}
+
+/** Dialog-only fields for one game; null when the profile neither owns nor wishlists it. */
+export const fetchDashboardGameDetail = async (
+  steamid: string,
+  appid: number
+): Promise<DashboardGameDetail | null> => {
+  const db = getDb()
+  const owned = await db
+    .select({ appid: profileGames.appid })
+    .from(profileGames)
+    .where(and(eq(profileGames.steamid, steamid), eq(profileGames.appid, appid)))
+    .limit(1)
+
+  if (!owned.length) {
+    let wishlisted: { appid: number }[] = []
+    try {
+      wishlisted = await db
+        .select({ appid: profileWishlist.appid })
+        .from(profileWishlist)
+        .where(
+          and(eq(profileWishlist.steamid, steamid), eq(profileWishlist.appid, appid))
+        )
+        .limit(1)
+    } catch (error) {
+      console.warn(`[dashboard] Failed to load wishlist for ${steamid}:`, error)
+    }
+    if (!wishlisted.length) return null
+  }
+
+  const row = (await loadSteamGameJoinRowsByAppids([appid])).get(appid)
+  if (!row) return null
+
+  const game = mapSteamGameToDashboard(row, {
+    playtimeForeverMinutes: 0,
+    playtime2WeeksMinutes: 0,
+  })
+  return {
+    hltb: game.hltb && {
+      imageUrl: game.hltb.imageUrl,
+      platforms: game.hltb.platforms,
+      reviewScore: game.hltb.reviewScore,
+    },
+    antiCheat: game.antiCheat && {
+      denuvoEvidence: game.antiCheat.denuvoEvidence,
+      notes: game.antiCheat.notes,
+      slug: game.antiCheat.slug,
+      levvvelAntiCheatNames: game.antiCheat.levvvelAntiCheatNames,
+      levvvelDeveloper: game.antiCheat.levvvelDeveloper,
+      levvvelPublisher: game.antiCheat.levvvelPublisher,
+      levvvelMatchedName: game.antiCheat.levvvelMatchedName,
+    },
+    steamspy: game.steamspy && {
+      owners: game.steamspy.owners,
+      ccu: game.steamspy.ccu,
+      tags: game.steamspy.tags,
+    },
+    protondb: game.protondb && {
+      latestReportedAt: game.protondb.latestReportedAt,
+    },
+    steamDetails: game.steamDetails && {
+      categories: game.steamDetails.categories,
+    },
   }
 }

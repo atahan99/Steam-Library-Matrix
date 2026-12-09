@@ -172,7 +172,7 @@ export const VrTable = () => {
   const deviceOptions = useMemo(
     () =>
       collectVrDeviceFilterOptions(
-        vrGames.map((game) => ({ categories: game.steamDetails?.categories }))
+        vrGames.map((game) => ({ categories: game.steamDetails?.vrCategories }))
       ),
     [vrGames]
   )
@@ -188,7 +188,7 @@ export const VrTable = () => {
         gameMatchesGenreFilter(g.steamDetails, selectedGenres)
       )
       .filter((g) =>
-        gameMatchesVrDeviceFilter(g.steamDetails?.categories, selectedDevices)
+        gameMatchesVrDeviceFilter(g.steamDetails?.vrCategories, selectedDevices)
       )
       .sort((a, b) => compareVrGames(a, b, sortKey, sortDirection))
   }, [

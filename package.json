@@ -16,7 +16,7 @@
     "test": "vitest run --exclude '**/*.live.test.ts'",
     "test:anticheat": "vitest run src/lib/anticheat",
     "test:denuvo": "vitest run src/lib/steam/denuvo --exclude '**/*.live.test.ts'",
-    "test:denuvo:live": "vitest run src/lib/steam/denuvo/check-steam-denuvo.live.test.ts",
+    "test:denuvo:live": "vitest run --config vitest.live.config.ts",
     "test:denuvo:print": "tsx scripts/print-denuvo-results.ts",
     "inspect:anticheat-catalogs": "tsx --env-file=.env scripts/inspect-anticheat-catalogs.ts",
     "setup:anticheat": "tsx --env-file=.env scripts/setup-anticheat-and-denuvo.ts",

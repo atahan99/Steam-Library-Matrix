@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { DashboardPayload } from "@/types/dashboard"
+import { fromWirePayload } from "@/lib/dashboard/dashboard-wire"
+import type { DashboardPayload, DashboardPayloadWire } from "@/types/dashboard"
 
 export type CompareProfileStatus = "loading" | "ready" | "error"
 
@@ -16,11 +17,11 @@ const fetchDashboardPayload = async (
   steamid: string
 ): Promise<DashboardPayload> => {
   const res = await fetch(`/api/dashboard/${steamid}`)
-  const json = (await res.json()) as DashboardPayload & { error?: string }
+  const json = (await res.json()) as DashboardPayloadWire & { error?: string }
   if (!res.ok) {
     throw new Error(json.error ?? "Failed to load profile")
   }
-  return json
+  return fromWirePayload(json)
 }
 
 export const useCompareProfiles = (compareIds: string[]) => {

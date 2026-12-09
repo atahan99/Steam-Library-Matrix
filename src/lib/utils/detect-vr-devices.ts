@@ -28,6 +28,18 @@ const matchesRule = (normalizedLabels: string[], patterns: readonly string[]) =>
     patterns.some((pattern) => label.includes(pattern))
   )
 
+/** The category labels that decide VR device labels; the rest never matter here. */
+export const pickVrCategoryLabels = (
+  categories: unknown[] | null | undefined
+): string[] =>
+  (categories ?? [])
+    .map(categoryLabel)
+    .filter((label) =>
+      VR_DEVICE_RULES.some((rule) =>
+        matchesRule([normalizeCategory(label)], rule.patterns)
+      )
+    )
+
 export const sortVrDeviceLabels = (labels: string[]): string[] =>
   [...labels].sort((a, b) => {
     const indexA = DISPLAY_ORDER.indexOf(a as (typeof DISPLAY_ORDER)[number])

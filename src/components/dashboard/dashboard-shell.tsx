@@ -10,7 +10,7 @@ import { useCollectionUrlSync } from "@/hooks/use-collection-url-sync"
 import { AppFooter } from "@/components/layout/app-footer"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { setActiveSteamid } from "@/lib/session/active-profile"
-import type { DashboardPayload } from "@/types/dashboard"
+import type { DashboardPayloadWire } from "@/types/dashboard"
 
 const DashboardKeyboardShortcuts = () => {
   const { setOpen } = useGameSearch()
@@ -48,7 +48,7 @@ export const DashboardShell = ({
   children,
 }: {
   steamid: string
-  data: DashboardPayload
+  data: DashboardPayloadWire
   children: React.ReactNode
 }) => {
   useEffect(() => {
@@ -65,14 +65,24 @@ export const DashboardShell = ({
           } as React.CSSProperties
         }
       >
+        <a
+          href="#main-content"
+          className="sr-only rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
+        >
+          Skip to content
+        </a>
         <DashboardSidebar steamid={steamid} />
-        <SidebarInset className="flex min-h-svh min-w-0 flex-1 flex-col">
+        <SidebarInset
+          id="main-content"
+          tabIndex={-1}
+          className="flex min-h-svh min-w-0 flex-1 flex-col outline-none"
+        >
           <DashboardHeader />
           <Suspense fallback={null}>
             <DashboardUrlFeatures>
-              <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+              <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 {children}
-              </main>
+              </div>
             </DashboardUrlFeatures>
           </Suspense>
           <AppFooter className="mt-auto shrink-0" />

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { fetchDashboardPayload } from "@/lib/db/dashboard"
+import { fetchDashboardWirePayload } from "@/lib/db/dashboard"
 import { parseSteamIdFromParams } from "@/lib/steam/validate-steamid"
 import { requireDbConfigured } from "@/lib/api/guard"
 import { runApiRoute } from "@/lib/api/with-api-route"
@@ -15,7 +15,7 @@ export const GET = async (
     const parsed = parseSteamIdFromParams(steamid)
     if (!parsed.ok) return parsed.response
 
-    const payload = await fetchDashboardPayload(parsed.steamid)
+    const payload = await fetchDashboardWirePayload(parsed.steamid)
     if (!payload) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 })
     }

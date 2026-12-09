@@ -1,6 +1,6 @@
 import type { HltbDetail, HltbSearchHit } from "@/lib/enrichment/hltb-client"
 import { calculateMatchConfidence } from "@/lib/utils/matching"
-import { normalizeGameName } from "@/lib/utils/normalize-game-name"
+import { normalizeGameTitle } from "@/lib/utils/normalize-game-name"
 
 export const HLTB_MIN_CONFIDENCE = 0.55
 export const HLTB_NAME_ACCEPT_CONFIDENCE = 0.72
@@ -9,30 +9,23 @@ export const HLTB_BASE_TITLE_ACCEPT_CONFIDENCE = 0.62
 export const EDITION_STOPWORDS = new Set([
   "edition",
   "goty",
-  "game",
   "of",
   "the",
-  "year",
   "definitive",
   "remastered",
   "enhanced",
   "deluxe",
   "ultimate",
   "complete",
-  "anniversary",
   "directors",
   "director",
   "cut",
   "jotunn",
   "scholar",
-  "gold",
   "premium",
   "special",
   "bundle",
   "hd",
-  "classic",
-  "legacy",
-  "original",
   "recut",
   "recharged",
   "renewal",
@@ -40,7 +33,6 @@ export const EDITION_STOPWORDS = new Set([
   "reboot",
   "collection",
   "anthology",
-  "pack",
   "trilogy",
   "upgrade",
   "expansion",
@@ -49,19 +41,63 @@ export const EDITION_STOPWORDS = new Set([
   "revamped",
   "extended",
   "version",
-  "v",
   "remaster",
-  "definitive",
-  "directors",
 ])
+
+// Also real title words ("Hogwarts Legacy"): edition words only right before "edition".
+const EDITION_QUALIFIERS = new Set([
+  "anniversary",
+  "gold",
+  "classic",
+  "legacy",
+  "original",
+])
+
+const isEditionQualifier = (token: string) =>
+  EDITION_QUALIFIERS.has(token) || /^\d+(st|nd|rd|th)$/.test(token)
 
 const cleanDisplayName = (name: string) =>
   name.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim()
 
 const tokenize = (name: string) =>
-  normalizeGameName(name)
+  normalizeGameTitle(name)
+    .replace(/\bgame of the year\b/g, "goty")
     .split(" ")
     .filter(Boolean)
+
+const stripEditionTokens = (tokens: string[]): string[] => {
+  const kept: string[] = []
+  let beforeEdition = false
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const token = tokens[i]
+    if (token === "edition") beforeEdition = true
+    if (
+      EDITION_STOPWORDS.has(token) ||
+      (beforeEdition && isEditionQualifier(token))
+    ) {
+      continue
+    }
+    beforeEdition = false
+    kept.unshift(token)
+  }
+  return kept
+}
+
+const isEditionPhrase = (tokens: string[]) =>
+  tokens.length > 0 && stripEditionTokens(tokens).length === 0
+
+// Roman numerals and number words, so "Civilization 5" equals "Civilization V" and
+// "Episode One" differs from "Episode Two". "i" is left out: it is usually the pronoun.
+const NUMERALS = new Map(
+  "ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi"
+    .split(" ")
+    .map((roman, index): [string, string] => [roman, String(index + 2)])
+    .concat(
+      "one two three four five six seven eight nine ten"
+        .split(" ")
+        .map((word, index): [string, string] => [word, String(index + 1)])
+    )
+)
 
 const stripLeadingArticle = (name: string) =>
   name.replace(/^the\s+/i, "").trim()
@@ -71,7 +107,7 @@ export const stripEditionSuffix = (name: string): string => {
 
   s = s
     .replace(
-      /\((?:[^)]*(?:edition|goty|remastered|definitive|enhanced|deluxe|ultimate|complete|anniversary|directors cut|gold|premium|hd|jotunn)[^)]*)\)/gi,
+      /\((?:(?:19|20)\d{2}|[^)]*(?:edition|goty|remastered|definitive|enhanced|deluxe|ultimate|complete|anniversary|directors cut|gold|premium|hd|jotunn)[^)]*)\)/gi,
       ""
     )
     .trim()
@@ -79,11 +115,7 @@ export const stripEditionSuffix = (name: string): string => {
   const colonIdx = s.indexOf(":")
   if (colonIdx > 0) {
     const left = s.slice(0, colonIdx).trim()
-    const rightTokens = tokenize(s.slice(colonIdx + 1))
-    if (
-      rightTokens.length > 0 &&
-      rightTokens.every((t) => EDITION_STOPWORDS.has(t))
-    ) {
+    if (isEditionPhrase(tokenize(s.slice(colonIdx + 1)))) {
       s = left
     }
   }
@@ -91,25 +123,20 @@ export const stripEditionSuffix = (name: string): string => {
   const dashMatch = s.match(/^(.+?)\s[-–—]\s.+$/)
   if (dashMatch?.[1]) {
     const left = dashMatch[1].trim()
-    const rightTokens = tokenize(s.slice(left.length).replace(/^[\s\-–—]+/, ""))
-    if (
-      rightTokens.length > 0 &&
-      rightTokens.every((t) => EDITION_STOPWORDS.has(t))
-    ) {
+    if (isEditionPhrase(tokenize(s.slice(left.length)))) {
       s = left
     }
   }
 
+  // Cut the longest trailing run of edition words, always keeping the first word.
   const words = s.split(" ")
-  while (words.length > 1) {
-    const last = words[words.length - 1]
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-    if (!last || !EDITION_STOPWORDS.has(last)) break
-    words.pop()
+  for (let keep = 1; keep < words.length; keep++) {
+    if (stripEditionTokens(tokenize(words.slice(keep).join(" "))).length === 0) {
+      return words.slice(0, keep).join(" ").trim()
+    }
   }
 
-  return words.join(" ").trim()
+  return s
 }
 
 export const stripSubtitle = (name: string): string | null => {
@@ -120,17 +147,27 @@ export const stripSubtitle = (name: string): string | null => {
   const left = cleaned.slice(0, colonIdx).trim()
   const rightTokens = tokenize(cleaned.slice(colonIdx + 1))
   if (rightTokens.length === 0 || !left) return null
-  if (rightTokens.every((t) => EDITION_STOPWORDS.has(t))) return null
+  if (isEditionPhrase(rightTokens)) return null
 
   return left
 }
 
-export const getBaseTitle = (name: string): string => {
-  const stripped = stripEditionSuffix(name)
-  return tokenize(stripped)
-    .filter((t) => !EDITION_STOPWORDS.has(t))
+export const getBaseTitle = (name: string): string =>
+  stripEditionTokens(tokenize(stripEditionSuffix(name))).join(" ")
+
+/** Base title with numerals in one spelling: for comparing, not for searching. */
+const baseKey = (name: string): string =>
+  getBaseTitle(name)
+    .split(" ")
+    .map((token) => NUMERALS.get(token) ?? token)
     .join(" ")
-}
+
+const numeralsOf = (name: string): string =>
+  baseKey(name)
+    .split(" ")
+    .filter((token) => /^\d+$/.test(token))
+    .sort()
+    .join(",")
 
 const tokenOverlapRatio = (left: string, right: string): number => {
   const leftTokens = new Set(tokenize(left))
@@ -145,27 +182,8 @@ const tokenOverlapRatio = (left: string, right: string): number => {
 }
 
 export const isEditionVariant = (steamName: string, hltbName: string): boolean => {
-  const steamBase = getBaseTitle(steamName)
-  const hltbBase = getBaseTitle(hltbName)
-  if (!steamBase || !hltbBase) return false
-
-  const basesAlign =
-    steamBase === hltbBase ||
-    steamBase.includes(hltbBase) ||
-    hltbBase.includes(steamBase)
-  if (!basesAlign) return false
-
-  const steamTokens = tokenize(steamName)
-  const hltbTokens = tokenize(hltbName)
-  const steamSet = new Set(steamTokens)
-  const hltbSet = new Set(hltbTokens)
-  const extraTokens =
-    steamTokens.length >= hltbTokens.length
-      ? steamTokens.filter((t) => !hltbSet.has(t))
-      : hltbTokens.filter((t) => !steamSet.has(t))
-
-  if (extraTokens.length === 0) return true
-  return extraTokens.every((t) => EDITION_STOPWORDS.has(t))
+  const steamBase = baseKey(steamName)
+  return Boolean(steamBase) && steamBase === baseKey(hltbName)
 }
 
 export type HltbMatchResult =
@@ -186,15 +204,11 @@ const scoreHltbHit = (
   steamAppid: number,
   steamName: string
 ): number => {
-  const normalizedSteam = normalizeGameName(steamName)
-  const normalizedHit = normalizeGameName(hit.gameName)
-  const nameConfidence = Math.max(
-    hit.similarity,
-    calculateMatchConfidence(normalizedSteam, normalizedHit)
-  )
+  const normalizedSteam = normalizeGameTitle(steamName)
+  const nameConfidence = calculateMatchConfidence(steamName, hit.gameName)
   const overlap = tokenOverlapRatio(steamName, hit.gameName)
-  const steamBase = getBaseTitle(steamName)
-  const hitBase = getBaseTitle(hit.gameName)
+  const steamBase = baseKey(steamName)
+  const hitBase = baseKey(hit.gameName)
   const baseBoost =
     steamBase && hitBase && steamBase === hitBase ? 0.15 : 0
 
@@ -208,17 +222,22 @@ const scoreHltbHit = (
   const hitTitle = cleanDisplayName(hit.gameName).match(/^(.+?)(?::|\s[-–—]\s)/)?.[1]
   if (
     hitTitle &&
-    normalizeGameName(hitTitle) === normalizedSteam &&
+    normalizeGameTitle(hitTitle) === normalizedSteam &&
     (normalizedSteam.includes(" ") || /\d/.test(normalizedSteam))
   ) {
     score = Math.max(score, HLTB_NAME_ACCEPT_CONFIDENCE)
+  }
+
+  // A different number is a different game: "Portal" vs "Portal 2", "V" vs "X".
+  if (numeralsOf(steamName) !== numeralsOf(hit.gameName)) {
+    score *= 0.4
   }
 
   if (hit.profileSteam && hit.profileSteam !== steamAppid) {
     score *= 0.4
   }
 
-  return score
+  return Math.min(1, score)
 }
 
 export const pickBestHltbHit = (
@@ -240,9 +259,8 @@ export const pickBestHltbHit = (
     }
   }
 
-  const normalizedSteam = normalizeGameName(steamName)
   const exactName = hits.find(
-    (h) => normalizeGameName(h.gameName) === normalizedSteam
+    (h) => calculateMatchConfidence(steamName, h.gameName) === 1
   )
   if (exactName) {
     return {
@@ -253,9 +271,9 @@ export const pickBestHltbHit = (
     }
   }
 
-  const steamBase = getBaseTitle(steamName)
+  const steamBase = baseKey(steamName)
   const baseTitleHit = steamBase
-    ? hits.find((h) => getBaseTitle(h.gameName) === steamBase)
+    ? hits.find((h) => baseKey(h.gameName) === steamBase)
     : undefined
   if (baseTitleHit) {
     return {
@@ -303,8 +321,7 @@ export const pickBestHltbHit = (
 export const buildSearchQuery = (steamName: string) => {
   const stripped = cleanDisplayName(steamName)
   if (!stripped) return ""
-  const normalized = normalizeGameName(stripped)
-  return normalized || stripped
+  return normalizeGameTitle(stripped) || stripped
 }
 
 export const resolveHltbSearchQueries = (steamName: string): string[] => {
@@ -336,18 +353,28 @@ export const evaluateHltbDetailAcceptance = (
   appid: number,
   steamName: string,
   match: Extract<HltbMatchResult, { ok: true }>,
-  detail: HltbDetail
+  detail: Pick<HltbDetail, "gameName" | "profileSteam">
 ): HltbDetailAcceptance => {
   if (detail.profileSteam === appid) {
     return { ok: true, confidence: 1, via: "steam_id" }
   }
 
+  // Same title apart from edition words: old games have several Steam apps
+  // (BioShock and BioShock Remastered) and HLTB links only one of them.
   if (isEditionVariant(steamName, detail.gameName)) {
     const confidence = Math.min(
       0.95,
-      calculateMatchConfidence(steamName, detail.gameName)
+      Math.max(0.85, calculateMatchConfidence(steamName, detail.gameName))
     )
     return { ok: true, confidence, via: "edition_variant" }
+  }
+
+  // A different title that HLTB links to another Steam app is a different game.
+  if (detail.profileSteam) {
+    return {
+      ok: false,
+      reason: `steam id mismatch (HLTB links ${detail.profileSteam})`,
+    }
   }
 
   const steamBase = getBaseTitle(steamName)
@@ -365,13 +392,6 @@ export const evaluateHltbDetailAcceptance = (
     }
   }
 
-  if (detail.profileSteam && detail.profileSteam !== appid) {
-    return {
-      ok: false,
-      reason: `steam id mismatch (HLTB links ${detail.profileSteam})`,
-    }
-  }
-
   if (match.confidence >= HLTB_NAME_ACCEPT_CONFIDENCE) {
     return {
       ok: true,
@@ -384,4 +404,23 @@ export const evaluateHltbDetailAcceptance = (
     ok: false,
     reason: `low confidence without steam id (${(match.confidence * 100).toFixed(0)}%)`,
   }
+}
+
+/** Would the matcher accept this HLTB title for the Steam name on names alone? */
+export const isAcceptableHltbName = (
+  steamName: string,
+  hltbName: string
+): boolean => {
+  const hit: HltbSearchHit = {
+    gameId: "",
+    gameName: hltbName,
+    profileSteam: null,
+    compMainSeconds: null,
+    compPlusSeconds: null,
+    comp100Seconds: null,
+    compAllSeconds: null,
+    compAllCount: 0,
+  }
+  const match = pickBestHltbHit([hit], 0, steamName)
+  return match.ok && evaluateHltbDetailAcceptance(0, steamName, match, hit).ok
 }

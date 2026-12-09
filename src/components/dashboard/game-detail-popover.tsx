@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import { formatDateDisplay } from "@/lib/utils/format-datetime"
 import Link from "next/link"
@@ -19,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Tooltip,
   TooltipContent,
@@ -37,7 +39,7 @@ import {
 import { filterTableNavItemsForGame } from "@/lib/dashboard/game-table-membership"
 import { formatPlaytime } from "@/lib/utils/format-playtime"
 import { getSteamStoreUrl } from "@/lib/utils/steam-url"
-import type { DashboardGame } from "@/types/dashboard"
+import type { DashboardGame, DashboardGameDetail } from "@/types/dashboard"
 import { ReviewScoreBadge } from "@/components/badges/review-score-badge"
 import { formatOwnersRange } from "@/lib/utils/steam-review-score"
 
@@ -56,9 +58,33 @@ const DetailRow = ({
   </div>
 )
 
+type LoadedDetail = { appid: number; detail: DashboardGameDetail | null }
+
+/** Dialog-only fields are not in the dashboard payload; load them when a game opens. */
+const useGameDetailExtras = (steamid: string, appid: number) => {
+  const [loaded, setLoaded] = useState<LoadedDetail | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(`/api/dashboard/${steamid}/game/${appid}`, { signal: controller.signal })
+      .then(async (res) => (res.ok ? ((await res.json()) as DashboardGameDetail) : null))
+      .then((detail) => setLoaded({ appid, detail }))
+      .catch(() => {
+        // A failed load only hides the extra rows; the rest of the dialog still works.
+        if (!controller.signal.aborted) setLoaded({ appid, detail: null })
+      })
+    return () => controller.abort()
+  }, [steamid, appid])
+
+  const current = loaded?.appid === appid ? loaded : null
+  return { detail: current?.detail ?? null, loading: current === null }
+}
+
 const GameDetailBody = ({ game, steamid }: { game: DashboardGame; steamid: string }) => {
   const storeHref = game.storeUrl ?? getSteamStoreUrl(game.appid)
-  const owners = formatOwnersRange(game.steamspy?.owners)
+  const { detail, loading } = useGameDetailExtras(steamid, game.appid)
+  const steamspy = detail?.steamspy
+  const owners = formatOwnersRange(steamspy?.owners)
   const { closeGameDetail } = useGameDetail()
   const { games, wishlistGames } = useDashboard()
   const tableNavItems = filterTableNavItemsForGame(
@@ -192,16 +218,21 @@ const GameDetailBody = ({ game, steamid }: { game: DashboardGame; steamid: strin
           />
         </DetailRow>
         {owners ? <DetailRow label="Owners">{owners}</DetailRow> : null}
-        {game.steamspy?.ccu ? (
+        {loading && game.steamspy ? (
+          <DetailRow label="Tags">
+            <Skeleton className="h-5 w-40" role="status" aria-label="Loading more details" />
+          </DetailRow>
+        ) : null}
+        {steamspy?.ccu ? (
           <DetailRow label="Peak players">
-            {game.steamspy.ccu.toLocaleString("en-US")}
+            {steamspy.ccu.toLocaleString("en-US")}
             <span className="text-muted-foreground"> yesterday</span>
           </DetailRow>
         ) : null}
-        {game.steamspy?.tags?.length ? (
+        {steamspy?.tags?.length ? (
           <DetailRow label="Tags">
             <ul className="flex list-none flex-wrap gap-1">
-              {game.steamspy.tags.map((tag) => (
+              {steamspy.tags.map((tag) => (
                 <li key={tag} className="rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                   {tag}
                 </li>
@@ -286,6 +317,7 @@ export const GameDetailPopover = () => {
           <span
             className="pointer-events-none fixed left-1/2 top-[20%] size-0 -translate-x-1/2"
             aria-hidden
+            tabIndex={-1}
           />
         }
       />
