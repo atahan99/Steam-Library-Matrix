@@ -169,6 +169,14 @@ describe("HLTB name acceptance without a Steam link", () => {
     expect(isEditionVariant("Fallout 3 Game of the Year Edition", "Fallout 3")).toBe(true)
   })
 
+  it("searches without a release qualifier that follows a number", () => {
+    expect(resolveHltbSearchQueries("Grand Theft Auto V Legacy")).toContain(
+      "grand theft auto v"
+    )
+    expect(getBaseTitle("Hogwarts Legacy")).toBe("hogwarts legacy")
+    expect(getBaseTitle("Legacy of Kain 2 Remastered")).toBe("legacy kain 2")
+  })
+
   it("never scores above 1", () => {
     const result = pickBestHltbHit(
       [hit({ gameId: "30", gameName: "Dark Souls" })],

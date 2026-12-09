@@ -13,57 +13,38 @@ import type { DashboardGame } from "@/types/dashboard"
 const OsIconCell = ({
   platform,
   supported,
-  unknown,
 }: {
   platform: "windows" | "linux" | "mac"
   supported: boolean
-  unknown: boolean
-}) => {
-  const muted = unknown || !supported
-
-  return (
-    <span
-      role="img"
-      className={cn(
-        "inline-flex shrink-0",
-        muted && "opacity-35 grayscale"
-      )}
-      title={
-        unknown
-          ? "Run Steam app details refresh"
-          : platformAriaLabel(platform, supported)
-      }
-      aria-label={
-        unknown
-          ? `${platformAriaLabel(platform)} — unknown`
-          : platformAriaLabel(platform, supported)
-      }
-    >
-      <PlatformIcon platform={platform} className="size-4" />
-    </span>
-  )
-}
+}) => (
+  <span
+    role="img"
+    className={cn("inline-flex shrink-0", !supported && "opacity-35 grayscale")}
+    title={platformAriaLabel(platform, supported)}
+    aria-label={platformAriaLabel(platform, supported)}
+  >
+    <PlatformIcon platform={platform} className="size-4" />
+  </span>
+)
 
 export const OsSupportIcons = ({ game }: { game: DashboardGame }) => {
-  const unknown = !hasPlatformData(game)
+  // Greyed icons mean "not supported", so a game with no store data yet gets words.
+  if (!hasPlatformData(game)) {
+    return (
+      <span
+        className="text-xs whitespace-nowrap text-muted-foreground"
+        title="Steam store details have not been fetched for this game yet"
+      >
+        Not synced yet
+      </span>
+    )
+  }
 
   return (
     <div className="flex w-max items-center gap-1.5" role="group" aria-label="Operating system support">
-      <OsIconCell
-        platform="windows"
-        supported={isWindowsSupported(game)}
-        unknown={unknown}
-      />
-      <OsIconCell
-        platform="linux"
-        supported={isLinuxSupported(game)}
-        unknown={unknown}
-      />
-      <OsIconCell
-        platform="mac"
-        supported={isMacSupported(game)}
-        unknown={unknown}
-      />
+      <OsIconCell platform="windows" supported={isWindowsSupported(game)} />
+      <OsIconCell platform="linux" supported={isLinuxSupported(game)} />
+      <OsIconCell platform="mac" supported={isMacSupported(game)} />
     </div>
   )
 }

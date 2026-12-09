@@ -64,27 +64,6 @@ const tokenize = (name: string) =>
     .split(" ")
     .filter(Boolean)
 
-const stripEditionTokens = (tokens: string[]): string[] => {
-  const kept: string[] = []
-  let beforeEdition = false
-  for (let i = tokens.length - 1; i >= 0; i--) {
-    const token = tokens[i]
-    if (token === "edition") beforeEdition = true
-    if (
-      EDITION_STOPWORDS.has(token) ||
-      (beforeEdition && isEditionQualifier(token))
-    ) {
-      continue
-    }
-    beforeEdition = false
-    kept.unshift(token)
-  }
-  return kept
-}
-
-const isEditionPhrase = (tokens: string[]) =>
-  tokens.length > 0 && stripEditionTokens(tokens).length === 0
-
 // Roman numerals and number words, so "Civilization 5" equals "Civilization V" and
 // "Episode One" differs from "Episode Two". "i" is left out: it is usually the pronoun.
 const NUMERALS = new Map(
@@ -97,6 +76,32 @@ const NUMERALS = new Map(
         .map((word, index): [string, string] => [word, String(index + 1)])
     )
 )
+
+const stripEditionTokens = (tokens: string[]): string[] => {
+  const kept: string[] = []
+  let beforeEdition = false
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const token = tokens[i]
+    if (token === "edition") beforeEdition = true
+    // "Grand Theft Auto V Legacy": a closing qualifier right after a number names a release.
+    const afterNumber =
+      i === tokens.length - 1 &&
+      i > 0 &&
+      (/^\d+$/.test(tokens[i - 1]) || NUMERALS.has(tokens[i - 1]))
+    if (
+      EDITION_STOPWORDS.has(token) ||
+      ((beforeEdition || afterNumber) && isEditionQualifier(token))
+    ) {
+      continue
+    }
+    beforeEdition = false
+    kept.unshift(token)
+  }
+  return kept
+}
+
+const isEditionPhrase = (tokens: string[]) =>
+  tokens.length > 0 && stripEditionTokens(tokens).length === 0
 
 const stripLeadingArticle = (name: string) =>
   name.replace(/^the\s+/i, "").trim()
