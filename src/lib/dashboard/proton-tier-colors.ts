@@ -1,5 +1,4 @@
 import type { ProtonChartTier } from "@/lib/dashboard/proton-tier-chart-data"
-import type { ChartConfig } from "@/components/ui/chart"
 import type { CSSProperties } from "react"
 
 export const PROTON_TIER_FILL: Record<ProtonChartTier, string> = {
@@ -77,12 +76,3 @@ export const getProtonTierBadgeStyle = (
   if (tier in TIER_BADGE_STATIC_CLASS) return undefined
   return PROTON_TIER_BADGE_SURFACE[tier]
 }
-
-export const PROTON_CHART_CONFIG = {
-  count: { label: "Games" },
-  platinum: { label: "Platinum", color: PROTON_TIER_FILL.platinum },
-  gold: { label: "Gold", color: PROTON_TIER_FILL.gold },
-  silver: { label: "Silver", color: PROTON_TIER_FILL.silver },
-  bronze: { label: "Bronze", color: PROTON_TIER_FILL.bronze },
-  borked: { label: "Borked", color: PROTON_TIER_FILL.borked },
-} satisfies ChartConfig

@@ -1,7 +1,7 @@
 import type {
   AwacyNormalizedEntry,
   LevvvelNormalizedRow,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 
 export type AwacyIndexes = {
   bySteamAppId: Map<string, AwacyNormalizedEntry>

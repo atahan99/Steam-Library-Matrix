@@ -12,7 +12,7 @@ vi.mock("@/lib/jobs/enqueue", () => ({
 
 import { POST } from "@/app/api/jobs/route"
 
-const STEAMID = "76561198000000001"
+const STEAMID = "76561190000000001"
 
 const post = (body: string): Request =>
   new Request("http://localhost/api/jobs", { method: "POST", body })

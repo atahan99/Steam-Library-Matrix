@@ -67,7 +67,7 @@ describe("runEnrichmentJobStep protondb cursor", () => {
     const deadlineMs = Date.now() + 50_000
 
     const first = await runEnrichmentJobStep({
-      steamid: "76561198000000000",
+      steamid: "76561190000000001",
       kind: "protondb",
       payload: { force: true },
       deadlineMs,
@@ -83,7 +83,7 @@ describe("runEnrichmentJobStep protondb cursor", () => {
     expect(first.progress.total).toBe(50)
 
     const second = await runEnrichmentJobStep({
-      steamid: "76561198000000000",
+      steamid: "76561190000000001",
       kind: "protondb",
       payload: first.payload,
       deadlineMs,
@@ -126,7 +126,7 @@ describe("runEnrichmentJobStep protondb cursor", () => {
     })
 
     const result = await runEnrichmentJobStep({
-      steamid: "76561198000000000",
+      steamid: "76561190000000001",
       kind: "protondb",
       payload: { appids, force: false },
       deadlineMs: Date.now() + 50_000,
@@ -146,7 +146,7 @@ describe("runEnrichmentJobStep error reporting", () => {
     vi.mocked(syncSteamWishlist).mockResolvedValue({ count: 0, error: "Wishlist is private" })
 
     const result = await runEnrichmentJobStep({
-      steamid: "76561198000000000",
+      steamid: "76561190000000001",
       kind: "wishlist",
       payload: {},
       deadlineMs: Date.now() + 50_000,
@@ -164,7 +164,7 @@ describe("runEnrichmentJobStep error reporting", () => {
     } as Awaited<ReturnType<typeof syncAnticheatCatalogs>>)
 
     const result = await runEnrichmentJobStep({
-      steamid: "76561198000000000",
+      steamid: "76561190000000001",
       kind: "anticheat_catalog",
       payload: {},
       deadlineMs: Date.now() + 50_000,
@@ -196,7 +196,7 @@ describe("runEnrichmentJobStep anticheat phases", () => {
     ]
     const step = (payload: Parameters<typeof runEnrichmentJobStep>[0]["payload"]) =>
       runEnrichmentJobStep({
-        steamid: "76561198000000000",
+        steamid: "76561190000000001",
         kind: "anticheat",
         payload,
         deadlineMs: Date.now() + 50_000,

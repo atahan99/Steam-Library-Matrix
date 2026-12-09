@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import {
-  buildAnticheatRefreshMessage,
   dedupeCatalogErrorMessage,
   parseAnticheatCatalogErrors,
   parseLevvvelErrorFromRefreshMessage,
@@ -140,17 +139,6 @@ describe("refresh message helpers", () => {
     expect(parseAnticheatCatalogErrors(message)).toContain(
       "Levvvel kernel list incomplete (12 rows loaded)"
     )
-  })
-
-  it("includes skipped count in profile link logs", () => {
-    const message = buildAnticheatRefreshMessage({
-      checked: 10,
-      updated: 3,
-      failed: 0,
-      skipped: 7,
-    })
-
-    expect(message).toContain("skipped=7")
   })
 
   it("dedupes repeated catalog error segments", () => {

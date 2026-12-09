@@ -3,8 +3,8 @@ import {
   indexAwacyEntries,
   indexLevvvelRows,
   normalizeAwacyStatus,
-} from "@/lib/anticheat/anticheatClient"
-import type { AwacyNormalizedEntry } from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-client"
+import type { AwacyNormalizedEntry } from "@/lib/anticheat/anticheat-types"
 
 describe("normalizeAwacyStatus", () => {
   it("returns Unknown for invalid status", () => {

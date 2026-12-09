@@ -17,7 +17,7 @@ describe("enqueueAppDetailsAfterImport", () => {
 
   it("skips when SLM_SKIP_AUTO_APP_DETAILS is true", async () => {
     vi.stubEnv("SLM_SKIP_AUTO_APP_DETAILS", "true")
-    const result = await enqueueAppDetailsAfterImport("76561198000000000")
+    const result = await enqueueAppDetailsAfterImport("76561190000000001")
     expect(result).toBeNull()
     expect(mockedFastSync).not.toHaveBeenCalled()
   })
@@ -28,9 +28,9 @@ describe("enqueueAppDetailsAfterImport", () => {
       { kind: "app_details", id: "job-1", status: "created" },
       { kind: "protondb", id: "job-2", status: "created" },
     ])
-    const result = await enqueueAppDetailsAfterImport("76561198000000000")
+    const result = await enqueueAppDetailsAfterImport("76561190000000001")
     expect(result).toEqual({ id: "job-1", status: "created" })
-    expect(mockedFastSync).toHaveBeenCalledWith("76561198000000000", {
+    expect(mockedFastSync).toHaveBeenCalledWith("76561190000000001", {
       force: false,
     })
   })

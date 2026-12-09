@@ -38,8 +38,8 @@ describe("getUnionProfileAppids", () => {
     mockedGetDb.mockReturnValue({ select } as never)
 
     const appids = await getUnionProfileAppids([
-      "76561198000000001",
-      "76561198000000002",
+      "76561190000000001",
+      "76561190000000002",
     ])
 
     expect(appids).toEqual([10, 20, 30])

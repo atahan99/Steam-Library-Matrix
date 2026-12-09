@@ -1,7 +1,6 @@
 import { count, eq, ilike, inArray } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import {
-  anticheatCatalogMeta,
   awacyCatalog,
   denuvoAntiTamperCatalog,
   levvvelKernelCatalog,
@@ -261,16 +260,4 @@ export const listAnticheatCatalogPage = async (
   }
 
   return listDenuvoCatalogPage({ search, limit, offset })
-}
-
-export const getAnticheatCatalogMetaAll = async () => {
-  const db = getDb()
-  const data = await db.select().from(anticheatCatalogMeta)
-  return data.map((row) => ({
-    source: row.source,
-    row_count: row.rowCount,
-    complete: row.complete,
-    error_message: row.errorMessage,
-    last_synced_at: row.lastSyncedAt?.toISOString() ?? null,
-  }))
 }

@@ -1,8 +1,4 @@
 import { and, eq } from "drizzle-orm"
-import {
-  ACHIEVEMENTS_MIGRATION_HINT,
-  isMissingAchievementsSchema,
-} from "@/lib/db/profile-achievements-safe"
 import { getDb } from "@/lib/db/client"
 import { profileGameAchievements } from "@/lib/db/schema"
 import { ACHIEVEMENTS_TTL_HOURS } from "@/lib/enrichment/resolve-enrichment-appids"
@@ -90,19 +86,13 @@ export const enrichSingleAchievement = async (
         await delay(delayMs)
       }
       return { checked: 1, updated: 1, failed: 0, skipped: 0 }
-    } catch (error) {
-      if (isMissingAchievementsSchema(error)) {
-        throw new Error(ACHIEVEMENTS_MIGRATION_HINT)
-      }
+    } catch {
       if (applyDelay) {
         await delay(delayMs)
       }
       return { checked: 1, updated: 0, failed: 1, skipped: 0 }
     }
-  } catch (error) {
-    if (error instanceof Error && error.message === ACHIEVEMENTS_MIGRATION_HINT) {
-      throw error
-    }
+  } catch {
     if (applyDelay) {
       await delay(delayMs)
     }

@@ -11,7 +11,7 @@ vi.mock("@/lib/db/dashboard", () => ({
 
 import { GET } from "@/app/api/dashboard/[steamid]/game/[appid]/route"
 
-const STEAMID = "76561198000000001"
+const STEAMID = "76561190000000001"
 
 const get = (steamid: string, appid: string) =>
   GET(new Request(`http://localhost/api/dashboard/${steamid}/game/${appid}`), {

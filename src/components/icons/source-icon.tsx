@@ -8,11 +8,6 @@ import { cn } from "@/lib/utils"
 
 const DEFAULT_ICON_CLASS = "size-3.5 shrink-0"
 
-type SourceIconProps = {
-  source: SourceSlug
-  className?: string
-}
-
 export const SourceIconFromConfig = ({
   icon,
   className,
@@ -45,10 +40,6 @@ export const SourceIconFromConfig = ({
     </span>
   )
 }
-
-export const SourceIcon = ({ source, className }: SourceIconProps) => (
-  <SourceIconFromConfig icon={SOURCE_ICON[source]} className={className} />
-)
 
 // Unknown sources get no icon: a third-party favicon service would leak every link domain.
 export const resolveSourceIcon = (source?: SourceSlug): SourceIconConfig | null =>

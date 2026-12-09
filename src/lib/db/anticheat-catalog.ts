@@ -5,11 +5,11 @@ import {
   type AwacyIndexes,
   type LevvvelIndexes,
 } from "@/lib/anticheat/anticheat-indexes"
-import { formatAwacyNotesForStorage } from "@/lib/anticheat/anticheatClient"
+import { formatAwacyNotesForStorage } from "@/lib/anticheat/anticheat-client"
 import type {
   AwacyNormalizedEntry,
   LevvvelNormalizedRow,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 import { getDb } from "@/lib/db/client"
 import {
   anticheatCatalogMeta,

@@ -36,8 +36,8 @@ const mockedAwacyStats = vi.mocked(getAnticheatCatalogStats)
 const mockedAwacyStale = vi.mocked(isAnticheatCatalogStale)
 const mockedDenuvoNeeded = vi.mocked(isDenuvoCatalogSyncNeeded)
 
-const owner = "76561198000000001"
-const compare = "76561198000000002"
+const owner = "76561190000000001"
+const compare = "76561190000000002"
 
 const freshCatalogStats = () => {
   mockedAwacyStats.mockResolvedValue({

@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio"
 import { normalizeGameName } from "@/lib/utils/normalize-game-name"
-import type { LevvvelNormalizedRow } from "@/lib/anticheat/anticheatTypes"
+import type { LevvvelNormalizedRow } from "@/lib/anticheat/anticheat-types"
 
 const cellText = ($: cheerio.CheerioAPI, el: unknown): string =>
   $(el as never).text().replace(/\s+/g, " ").trim()
@@ -72,25 +72,6 @@ const rowToEntry = (
     developer,
     publisher,
   }
-}
-
-export const parseLevvvelTableRows = (
-  rowMatrix: string[][],
-  headers: string[]
-): LevvvelNormalizedRow[] => {
-  const columns = resolveColumns(headers)
-  const rows: LevvvelNormalizedRow[] = []
-  const seen = new Set<string>()
-
-  for (const cells of rowMatrix) {
-    const entry = rowToEntry(cells, columns)
-    if (!entry) continue
-    if (seen.has(entry.normalizedName)) continue
-    seen.add(entry.normalizedName)
-    rows.push(entry)
-  }
-
-  return rows
 }
 
 export const parseLevvvelHtml = (html: string): LevvvelNormalizedRow[] => {

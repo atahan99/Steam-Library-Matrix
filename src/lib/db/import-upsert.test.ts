@@ -19,7 +19,7 @@ const { deleteProfileGamesNotSyncedSince, upsertProfileGames } = await import(
   "@/lib/db/profile-games"
 )
 
-const steamid = "76561198000000001"
+const steamid = "76561190000000001"
 
 describe("library import upserts", () => {
   beforeAll(async () => {

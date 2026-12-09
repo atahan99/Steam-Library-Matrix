@@ -1,7 +1,6 @@
 import {
   setWishlistSyncError,
   syncProfileWishlist,
-  getWishlistSchemaHint,
 } from "@/lib/db/profile-wishlist"
 import { isNextDynamicApiScopeError } from "@/lib/env/runtime-env"
 import {
@@ -28,7 +27,6 @@ export const sanitizeWishlistSyncError = (
 export type WishlistSyncResult = {
   count: number
   error?: string
-  schemaMissing?: boolean
 }
 
 export const syncSteamWishlist = async (
@@ -41,13 +39,7 @@ export const syncSteamWishlist = async (
       await syncProfileWishlist(steamid, items, upsertMeta)
       return { count: items.length }
     } catch (dbError) {
-      const dbMessage = getErrorMessage(dbError)
-      const schemaMissing = /database tables are missing|004_profile_wishlist/i.test(
-        dbMessage
-      )
-      const message = schemaMissing
-        ? `${dbMessage} ${getWishlistSchemaHint()}`
-        : dbMessage
+      const message = getErrorMessage(dbError)
 
       if (shouldPersistWishlistSyncError(dbError)) {
         try {
@@ -60,11 +52,7 @@ export const syncSteamWishlist = async (
         }
       }
 
-      return {
-        count: 0,
-        error: message,
-        schemaMissing,
-      }
+      return { count: 0, error: message }
     }
   } catch (error) {
     const message =

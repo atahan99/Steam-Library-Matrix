@@ -1,4 +1,4 @@
-import { count, desc, eq, gte, inArray } from "drizzle-orm"
+import { count, desc, eq, gte } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import {
   anticheatCatalogMeta,
@@ -49,29 +49,6 @@ export const getDenuvoCatalogStats = async (): Promise<DenuvoCatalogStats> => {
       latest[0]?.lastSyncedAt?.toISOString(),
     errorMessage: metaRow?.errorMessage ?? undefined,
   }
-}
-
-export const loadDenuvoAppidsFor = async (
-  appids: number[]
-): Promise<Set<number>> => {
-  if (!appids.length) return new Set()
-
-  const db = getDb()
-  const listed = new Set<number>()
-  const chunkSize = 500
-
-  for (let i = 0; i < appids.length; i += chunkSize) {
-    const chunk = appids.slice(i, i + chunkSize)
-    const data = await db
-      .select({ appid: denuvoAntiTamperCatalog.appid })
-      .from(denuvoAntiTamperCatalog)
-      .where(inArray(denuvoAntiTamperCatalog.appid, chunk))
-    for (const row of data) {
-      listed.add(row.appid)
-    }
-  }
-
-  return listed
 }
 
 export const loadAllDenuvoCatalogAppids = async (): Promise<Set<number>> => {

@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { LEVVVEL_PARTIAL_ROW_THRESHOLD } from "@/lib/anticheat/anticheatTypes"
 import {
   parseLevvvelHtml,
-  parseLevvvelTableRows,
   splitAntiCheatNames,
 } from "@/lib/anticheat/parse-levvvel-html"
 
@@ -28,21 +26,6 @@ describe("splitAntiCheatNames", () => {
       "Easy Anti-Cheat",
       "BattlEye",
     ])
-  })
-})
-
-describe("parseLevvvelTableRows", () => {
-  it("parses enough rows to exceed the partial-load threshold", () => {
-    const headers = ["wdt_ID", "Game", "Software", "Developer", "Publisher"]
-    const matrix = Array.from({ length: LEVVVEL_PARTIAL_ROW_THRESHOLD + 5 }, (_, i) => [
-      String(i + 1),
-      `Kernel Game ${i + 1}`,
-      "Easy Anti-Cheat",
-      "Dev Co",
-      "Pub Co",
-    ])
-    const rows = parseLevvvelTableRows(matrix, headers)
-    expect(rows.length).toBeGreaterThanOrEqual(LEVVVEL_PARTIAL_ROW_THRESHOLD)
   })
 })
 

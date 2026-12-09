@@ -24,7 +24,7 @@ import {
 import {
   AWACY_SITE,
   LEVVVEL_KERNEL_URL,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 import { DENUVO_CURATOR_URL } from "@/lib/steam/denuvo-curator-constants"
 import { AWACY_STATUS_FILTER_OPTIONS } from "@/lib/anticheat/awacy-status-options"
 import type { AnticheatCatalogBrowseSource } from "@/lib/db/list-anticheat-catalog-page"

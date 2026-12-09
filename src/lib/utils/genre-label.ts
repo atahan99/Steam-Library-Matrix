@@ -16,8 +16,6 @@ export const STEAM_GAME_GENRES = [
   "Strategy",
 ] as const
 
-export type SteamGameGenre = (typeof STEAM_GAME_GENRES)[number]
-
 const STEAM_GAME_GENRE_SET = new Set<string>(STEAM_GAME_GENRES)
 
 export type LibraryGenreSource = {

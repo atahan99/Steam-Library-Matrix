@@ -18,47 +18,4 @@ node dist/docker/db-migrate.cjs
 
 chown -R nextjs:nodejs /app/data/db
 
-PERSIST_ENV_VARS="
-  DATABASE_URL
-  STEAM_API_KEY
-  SLM_RATE_LIMIT_PER_MIN
-  CRON_SECRET
-  SLM_EMBED_JOB_WORKER
-  SLM_EMBED_WORKER_MS
-  SLM_WORKER_MAX_JOBS_PER_TICK
-  SLM_WORKER_TICK_BUDGET_MS
-  SLM_WORKER_PARALLEL_TICKS
-  SLM_APP_DETAILS_BATCH
-  SLM_APP_DETAILS_CONCURRENCY
-  SLM_PROTONDB_BATCH
-  SLM_PROTONDB_CONCURRENCY
-  SLM_ACHIEVEMENTS_BATCH
-  SLM_ACHIEVEMENTS_CONCURRENCY
-  SLM_HLTB_BATCH
-  SLM_HLTB_CONCURRENCY
-  SLM_HLTB_STAGGER_MS
-  SLM_ENRICH_VERBOSE
-"
-
-should_persist_env=false
-for var in $PERSIST_ENV_VARS; do
-  eval "val=\${$var}"
-  if [ -n "$val" ]; then
-    should_persist_env=true
-    break
-  fi
-done
-
-if [ "$should_persist_env" = true ]; then
-  : > /app/.env.production
-  : > /app/.env
-  for var in $PERSIST_ENV_VARS; do
-    eval "val=\${$var}"
-    if [ -n "$val" ]; then
-      printf '%s\n' "${var}=${val}" >> /app/.env.production
-      printf '%s\n' "${var}=${val}" >> /app/.env
-    fi
-  done
-fi
-
 exec su-exec nextjs "$@"

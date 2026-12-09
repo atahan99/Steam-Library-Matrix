@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  FAST_SYNC_JOB_ORDER,
-  FULL_SYNC_JOB_ORDER,
-  SLOW_SYNC_JOB_ORDER,
-} from "@/lib/dashboard/full-profile-sync"
+import { FAST_SYNC_JOB_ORDER } from "@/lib/dashboard/full-profile-sync"
 
 describe("profile sync job tiers", () => {
   it("import tier includes hltb before app_details", () => {
@@ -26,17 +22,9 @@ describe("profile sync job tiers", () => {
     ])
   })
 
-  it("SLOW tier is empty (HLTB moved to import tier)", () => {
-    expect(SLOW_SYNC_JOB_ORDER).toEqual([])
-  })
-
-  it("FULL sync matches import tier", () => {
-    expect(FULL_SYNC_JOB_ORDER).toEqual([...FAST_SYNC_JOB_ORDER])
-  })
-
   it("queues catalog before profile anti-cheat", () => {
-    const catalogIdx = FULL_SYNC_JOB_ORDER.indexOf("anticheat_catalog")
-    const profileIdx = FULL_SYNC_JOB_ORDER.indexOf("anticheat")
+    const catalogIdx = FAST_SYNC_JOB_ORDER.indexOf("anticheat_catalog")
+    const profileIdx = FAST_SYNC_JOB_ORDER.indexOf("anticheat")
     expect(catalogIdx).toBeGreaterThanOrEqual(0)
     expect(profileIdx).toBeGreaterThan(catalogIdx)
   })

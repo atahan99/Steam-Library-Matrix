@@ -5,10 +5,6 @@
 export const getSteamStoreHeaderImageUrl = (appid: number): string =>
   `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`
 
-/** Taller library capsule when header art is missing. */
-export const getSteamLibraryCapsuleImageUrl = (appid: number): string =>
-  `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`
-
 const isStoreHeaderImageUrl = (url: string): boolean =>
   /steamstatic\.com\/.*\/apps\/\d+\/(header\.jpg|library_)/i.test(url) ||
   /store_item_assets\/steam\/apps\/\d+\//i.test(url)

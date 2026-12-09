@@ -1,11 +1,11 @@
 import { and, desc, eq } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
-import { getAnticheatCatalogStatsSafe } from "@/lib/db/anticheat-catalog-safe"
-import { getDenuvoCatalogStatsSafe } from "@/lib/db/denuvo-catalog-safe"
+import { getAnticheatCatalogStats } from "@/lib/db/anticheat-catalog"
+import { getDenuvoCatalogStats } from "@/lib/db/denuvo-catalog"
 import {
   loadProfileAchievementsByAppid,
   type ProfileGameAchievementRow,
-} from "@/lib/db/profile-achievements-safe"
+} from "@/lib/db/profile-achievements"
 import { loadSteamGameJoinRowsByAppids } from "@/lib/db/load-steam-game-join-rows"
 import { loadMacosCompatByAppid } from "@/lib/db/macos-compat"
 import {
@@ -173,8 +173,8 @@ export const fetchDashboardPayload = async (
   games.sort((a, b) => a.name.localeCompare(b.name))
   wishlistGames.sort((a, b) => a.name.localeCompare(b.name))
 
-  const anticheatCatalog = await getAnticheatCatalogStatsSafe()
-  const denuvoCatalog = await getDenuvoCatalogStatsSafe()
+  const anticheatCatalog = await getAnticheatCatalogStats()
+  const denuvoCatalog = await getDenuvoCatalogStats()
 
   const catalogLogRows = await db
     .select({ message: dataRefreshLog.message })
@@ -199,7 +199,6 @@ export const fetchDashboardPayload = async (
   const anticheatLinkLog = linkLogRows[0]
 
   const catalogErrorMessage = dedupeCatalogErrorMessage(
-    anticheatCatalog.setupError,
     anticheatCatalog.levvvel.errorMessage,
     denuvoCatalog.errorMessage,
     parseAnticheatCatalogErrors(anticheatCatalogLog?.message)

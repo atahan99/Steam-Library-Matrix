@@ -103,14 +103,6 @@ export const getMacosCompatCatalogStats = async (): Promise<{
   }
 }
 
-export const getMacosCompatEntryCount = async (): Promise<number> => {
-  const db = getDb()
-  const rows = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(macosCompatEntries)
-  return rows[0]?.count ?? 0
-}
-
 export const replaceMacosCompatEntries = async (
   entries: MacCompatEntryInput[]
 ): Promise<void> => {

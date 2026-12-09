@@ -68,30 +68,3 @@ export const dedupeCatalogErrorMessage = (
 
   return out.length ? out.join(" · ") : undefined
 }
-
-export const buildAnticheatRefreshMessage = ({
-  checked,
-  updated,
-  failed,
-  skipped,
-  schemaError,
-}: {
-  checked: number
-  updated: number
-  failed: number
-  skipped?: number
-  schemaError?: string
-}): string => {
-  const parts = [
-    `checked=${checked}`,
-    `updated=${updated}`,
-    `failed=${failed}`,
-  ]
-  if (skipped !== undefined) {
-    parts.push(`skipped=${skipped}`)
-  }
-  if (schemaError) {
-    parts.push(`schema_error=${schemaError}`)
-  }
-  return parts.join(" | ")
-}

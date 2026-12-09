@@ -17,7 +17,7 @@ services:
     ports:
       - "3001:3000"
     # Entrypoint runs as root: CHOWN/FOWNER for chown/chmod of the DB dir, DAC_OVERRIDE to write
-    # nextjs-owned files and /app/.env*, SETUID/SETGID for su-exec to drop to nextjs
+    # nextjs-owned files, SETUID/SETGID for su-exec to drop to nextjs
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     # su-exec only drops privileges, so no-new-privileges does not block it

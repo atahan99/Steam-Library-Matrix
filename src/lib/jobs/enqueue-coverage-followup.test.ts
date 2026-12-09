@@ -14,7 +14,7 @@ import { enqueueEnrichmentJob } from "@/lib/jobs/enqueue"
 import { enqueueCoverageFollowUpIfNeeded } from "@/lib/jobs/enqueue-coverage-followup"
 
 const mockedEnqueue = vi.mocked(enqueueEnrichmentJob)
-const STEAMID = "76561198000000001"
+const STEAMID = "76561190000000001"
 
 const run = (followUpRound: number | undefined, failed: number) =>
   enqueueCoverageFollowUpIfNeeded({

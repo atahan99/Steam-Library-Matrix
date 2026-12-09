@@ -13,7 +13,7 @@ vi.mock("@/lib/jobs/enqueue-coverage-followup", () => ({
   enqueueCoverageFollowUpIfNeeded: vi.fn().mockResolvedValue(undefined),
 }))
 
-const STEAMID = "76561198000000001"
+const STEAMID = "76561190000000001"
 const tempDir = mkdtempSync(path.join(tmpdir(), "slm-worker-db-"))
 process.env.DATABASE_URL = `file:${path.join(tempDir, "test.db")}`
 

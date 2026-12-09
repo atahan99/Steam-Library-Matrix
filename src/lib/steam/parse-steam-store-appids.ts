@@ -1,6 +1,5 @@
 const APP_LINK_RE = /\/app\/(\d+)\//g
 const DS_APPID_RE = /data-ds-appid=["'](\d+)["']/g
-const TOTAL_COUNT_RE = /"total_count"\s*:\s*(\d+)/
 
 export const parseSteamStoreAppidsFromHtml = (html: string): number[] => {
   const ids = new Set<number>()
@@ -16,13 +15,4 @@ export const parseSteamStoreAppidsFromHtml = (html: string): number[] => {
   }
 
   return [...ids]
-}
-
-export const parseSteamStoreTotalCountFromHtml = (
-  html: string
-): number | undefined => {
-  const match = html.match(TOTAL_COUNT_RE)
-  if (!match?.[1]) return undefined
-  const total = Number.parseInt(match[1], 10)
-  return Number.isFinite(total) && total > 0 ? total : undefined
 }

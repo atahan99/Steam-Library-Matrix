@@ -4,12 +4,12 @@ import { hasMeaningfulAntiCheatData } from "@/lib/anticheat/stats"
 import {
   hasAuthoritativeSteamDeckStatus,
 } from "@/lib/dashboard/steam-deck-coverage"
-import { getAnticheatCatalogStatsSafe } from "@/lib/db/anticheat-catalog-safe"
-import { getDenuvoCatalogStatsSafe } from "@/lib/db/denuvo-catalog-safe"
+import { getAnticheatCatalogStats } from "@/lib/db/anticheat-catalog"
+import { getDenuvoCatalogStats } from "@/lib/db/denuvo-catalog"
 import { getDb } from "@/lib/db/client"
 import { loadSteamGameJoinRowsByAppids } from "@/lib/db/load-steam-game-join-rows"
 import { mapSteamGameToDashboard } from "@/lib/db/map-dashboard-game"
-import { loadProfileAchievementsByAppid } from "@/lib/db/profile-achievements-safe"
+import { loadProfileAchievementsByAppid } from "@/lib/db/profile-achievements"
 import {
   countAchievementsEnrichedRows,
   countAchievementsResolvedRows,
@@ -232,11 +232,10 @@ export const buildDashboardSyncStatus = async (
   const steamspyStale = !steamspyChecked.every(isSteamSpyResolved)
   const steamspyWithData = libraryGames.filter(hasSteamSpyData).length
 
-  const anticheatCatalog = await getAnticheatCatalogStatsSafe()
-  const denuvoCatalog = await getDenuvoCatalogStatsSafe()
+  const anticheatCatalog = await getAnticheatCatalogStats()
+  const denuvoCatalog = await getDenuvoCatalogStats()
 
-  const awacyReady =
-    anticheatCatalog.awacy.rowCount > 0 && !anticheatCatalog.setupError
+  const awacyReady = anticheatCatalog.awacy.rowCount > 0
   const levvvelReady =
     anticheatCatalog.levvvel.rowCount > 0 &&
     anticheatCatalog.levvvel.complete

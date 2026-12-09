@@ -2,13 +2,6 @@ import { cn } from "@/lib/utils"
 
 export type BrandSlug = "steamdb" | "protondb" | "apple" | "steam-deck"
 
-const BRAND_LABEL: Record<BrandSlug, string> = {
-  steamdb: "SteamDB",
-  protondb: "ProtonDB",
-  apple: "Apple",
-  "steam-deck": "Steam Deck",
-}
-
 const SteamDbIcon = ({ className }: { className?: string }) => (
   <svg
     role="img"
@@ -88,5 +81,3 @@ export const BrandIcon = ({ brand, className }: BrandIconProps) => {
   const Icon = BRAND_ICON[brand]
   return <Icon className={cn("size-4 shrink-0", className)} />
 }
-
-export const brandAriaLabel = (brand: BrandSlug): string => BRAND_LABEL[brand]

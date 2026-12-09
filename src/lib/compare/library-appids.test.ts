@@ -12,9 +12,9 @@ describe("parseCompareIds", () => {
   })
 
   it("dedupes and trims comma-separated steam ids", () => {
-    expect(parseCompareIds(" 76561198000000001 ,76561198000000002,76561198000000001 ")).toEqual([
-      "76561198000000001",
-      "76561198000000002",
+    expect(parseCompareIds(" 76561190000000001 ,76561190000000002,76561190000000001 ")).toEqual([
+      "76561190000000001",
+      "76561190000000002",
     ])
   })
 })

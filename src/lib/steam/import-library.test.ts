@@ -21,7 +21,7 @@ import {
 import { importSteamLibrary } from "@/lib/steam/import-library"
 import { getOwnedGames } from "@/lib/steam/steam-api"
 
-const STEAMID = "76561198000000001"
+const STEAMID = "76561190000000001"
 const syncedAt = new Date()
 
 describe("importSteamLibrary removed games", () => {

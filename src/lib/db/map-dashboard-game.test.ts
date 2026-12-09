@@ -10,6 +10,7 @@ describe("mapSteamGameToDashboard denuvo display", () => {
         anticheatEntry: {
           denuvoAntiTamper: true,
           denuvoConfidence: "high",
+          // No longer written; rows from the old bundled seed may still carry it.
           denuvoSource: "seed",
           denuvoCheckedAt: "2026-06-05T00:00:00.000Z",
         },

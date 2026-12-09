@@ -24,7 +24,7 @@ describe("getPlayerAchievementStats on HTTP 403", () => {
 
   it("records 'no achievements' for stat-less apps like playtests", async () => {
     route({ game: {} })
-    await expect(getPlayerAchievementStats("76561198000000001", 3659740)).resolves.toEqual({
+    await expect(getPlayerAchievementStats("76561190000000001", 3659740)).resolves.toEqual({
       hasAchievements: false,
       unlockedCount: 0,
       totalCount: 0,
@@ -34,6 +34,6 @@ describe("getPlayerAchievementStats on HTTP 403", () => {
 
   it("stays retryable when the game has achievements (profile may really be private)", async () => {
     route({ game: { availableGameStats: { achievements: [{ name: "A1" }] } } })
-    await expect(getPlayerAchievementStats("76561198000000001", 570)).resolves.toBeNull()
+    await expect(getPlayerAchievementStats("76561190000000001", 570)).resolves.toBeNull()
   })
 })

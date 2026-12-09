@@ -1,8 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
-import { DB_MIGRATE_HINT } from "@/lib/db/catalog-table-error"
-import { loadSteamGameJoinRowsByAppids } from "@/lib/db/load-steam-game-join-rows"
-import { isMissingRelationError } from "@/lib/db/db-relation-error"
 import {
   profileWishlist,
   steamGames,
@@ -11,16 +8,10 @@ import {
 import type { WishlistGameUpsertMeta } from "@/lib/steam/resolve-wishlist-metadata"
 import { dedupeWishlistItems } from "@/lib/steam/resolve-wishlist-metadata"
 import { getSteamStoreUrl } from "@/lib/utils/steam-url"
-import { getErrorMessage } from "@/lib/utils/get-error-message"
 import { isPlaceholderGameName } from "@/lib/utils/placeholder-game-name"
 import type { SteamWishlistItem } from "@/types/steam"
 
 const CHUNK_SIZE = 150
-
-const isMissingWishlistSchema = (message: string): boolean =>
-  /profile_wishlist|wishlist_last_synced|wishlist_sync_error|does not exist|Could not find the table/i.test(
-    message
-  )
 
 export const upsertWishlistGames = async (
   items: SteamWishlistItem[],
@@ -93,7 +84,7 @@ export const upsertWishlistGames = async (
   }
 }
 
-const safeUpdateWishlistProfileFields = async (
+const updateWishlistProfileFields = async (
   steamid: string,
   fields: {
     wishlist_last_synced_at?: string | null
@@ -101,27 +92,21 @@ const safeUpdateWishlistProfileFields = async (
   }
 ) => {
   const db = getDb()
-  try {
-    await db
-      .update(steamProfiles)
-      .set({
-        wishlistLastSyncedAt: fields.wishlist_last_synced_at
-          ? new Date(fields.wishlist_last_synced_at)
-          : fields.wishlist_last_synced_at === null
-            ? null
-            : undefined,
-        wishlistSyncError:
-          fields.wishlist_sync_error === null
-            ? null
-            : fields.wishlist_sync_error ?? undefined,
-        updatedAt: new Date(),
-      })
-      .where(eq(steamProfiles.steamid, steamid))
-  } catch (error) {
-    if (!isMissingWishlistSchema(getErrorMessage(error))) {
-      throw error
-    }
-  }
+  await db
+    .update(steamProfiles)
+    .set({
+      wishlistLastSyncedAt: fields.wishlist_last_synced_at
+        ? new Date(fields.wishlist_last_synced_at)
+        : fields.wishlist_last_synced_at === null
+          ? null
+          : undefined,
+      wishlistSyncError:
+        fields.wishlist_sync_error === null
+          ? null
+          : fields.wishlist_sync_error ?? undefined,
+      updatedAt: new Date(),
+    })
+    .where(eq(steamProfiles.steamid, steamid))
 }
 
 export const syncProfileWishlist = async (
@@ -135,33 +120,23 @@ export const syncProfileWishlist = async (
 
   await upsertWishlistGames(dedupedItems, upsertMeta)
 
-  try {
-    db.transaction((tx) => {
-      tx.delete(profileWishlist)
-        .where(eq(profileWishlist.steamid, steamid))
-        .run()
+  db.transaction((tx) => {
+    tx.delete(profileWishlist)
+      .where(eq(profileWishlist.steamid, steamid))
+      .run()
 
-      for (let i = 0; i < dedupedItems.length; i += CHUNK_SIZE) {
-        const chunk = dedupedItems.slice(i, i + CHUNK_SIZE).map((item) => ({
-          steamid,
-          appid: item.appid,
-          addedAt: item.addedAt ? new Date(item.addedAt * 1000) : null,
-          lastSyncedAt: now,
-        }))
-        tx.insert(profileWishlist).values(chunk).onConflictDoNothing().run()
-      }
-    })
-  } catch (error) {
-    const message = getErrorMessage(error)
-    if (isMissingWishlistSchema(message)) {
-      throw new Error(
-        `Wishlist database tables are missing. ${DB_MIGRATE_HINT}`
-      )
+    for (let i = 0; i < dedupedItems.length; i += CHUNK_SIZE) {
+      const chunk = dedupedItems.slice(i, i + CHUNK_SIZE).map((item) => ({
+        steamid,
+        appid: item.appid,
+        addedAt: item.addedAt ? new Date(item.addedAt * 1000) : null,
+        lastSyncedAt: now,
+      }))
+      tx.insert(profileWishlist).values(chunk).onConflictDoNothing().run()
     }
-    throw error
-  }
+  })
 
-  await safeUpdateWishlistProfileFields(steamid, {
+  await updateWishlistProfileFields(steamid, {
     wishlist_last_synced_at: now.toISOString(),
     wishlist_sync_error: null,
   })
@@ -171,44 +146,7 @@ export const setWishlistSyncError = async (
   steamid: string,
   message: string
 ) => {
-  await safeUpdateWishlistProfileFields(steamid, {
+  await updateWishlistProfileFields(steamid, {
     wishlist_sync_error: message,
   })
 }
-
-export const fetchProfileWishlistRows = async (steamid: string) => {
-  const db = getDb()
-
-  try {
-    const wishlistLinks = await db
-      .select({
-        lastSyncedAt: profileWishlist.lastSyncedAt,
-        appid: profileWishlist.appid,
-      })
-      .from(profileWishlist)
-      .where(eq(profileWishlist.steamid, steamid))
-
-    const wishlistAppids = wishlistLinks.map((r) => r.appid)
-    const gamesByAppid = await loadSteamGameJoinRowsByAppids(wishlistAppids)
-
-    const rows = wishlistLinks.map((link) => ({
-      lastSyncedAt: link.lastSyncedAt?.toISOString(),
-      game: gamesByAppid.get(link.appid) ?? null,
-    }))
-
-    return {
-      rows,
-      wishlistAppids,
-      schemaMissing: false as const,
-    }
-  } catch (error) {
-    const message = getErrorMessage(error)
-    if (isMissingWishlistSchema(message) || isMissingRelationError(error)) {
-      return { rows: [], wishlistAppids: [], schemaMissing: true as const }
-    }
-    throw error
-  }
-}
-
-export const getWishlistSchemaHint = (): string =>
-  `Run pnpm db:migrate to enable wishlist sync.`

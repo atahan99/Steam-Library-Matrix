@@ -8,8 +8,15 @@ docker/.env
 !docker/.env.example
 data/*
 *.md
+dist
+docs
+e2e
+test-results
+playwright-report
+tsconfig.tsbuildinfo
+.claude
 .cursor
+.firecrawl
 terminals
 agent-transcripts
-drizzle
 *.dump

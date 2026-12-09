@@ -38,26 +38,6 @@ export const finishRefreshLog = async (
     .where(eq(dataRefreshLog.id, id))
 }
 
-export const getRecentRefreshLogs = async (steamid: string, limit = 20) => {
-  const db = getDb()
-  const rows = await db
-    .select()
-    .from(dataRefreshLog)
-    .where(eq(dataRefreshLog.steamid, steamid))
-    .orderBy(desc(dataRefreshLog.startedAt))
-    .limit(limit)
-
-  return rows.map((row) => ({
-    id: row.id,
-    steamid: row.steamid,
-    source: row.source,
-    status: row.status,
-    message: row.message,
-    started_at: row.startedAt?.toISOString() ?? null,
-    finished_at: row.finishedAt?.toISOString() ?? null,
-  }))
-}
-
 /** Latest refresh row per source (most recent started_at). Profile-scoped sources filter by steamid. */
 export const getLatestRefreshLogBySource = async (
   steamid?: string

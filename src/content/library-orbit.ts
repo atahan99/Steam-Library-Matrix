@@ -1,5 +1,5 @@
 import { SOURCE_ICON, type SourceIconConfig } from "@/lib/sources/source-icon-config"
-import { LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheatTypes"
+import { LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheat-types"
 
 export type LibraryOrbitIconConfig = { type: "app" } | SourceIconConfig
 

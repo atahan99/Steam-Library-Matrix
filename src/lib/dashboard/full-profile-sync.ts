@@ -35,14 +35,6 @@ const isMissingOnlyImportKind = (
 ): kind is MissingOnlyImportKind =>
   (MISSING_ONLY_ON_IMPORT as readonly EnrichmentJobKind[]).includes(kind)
 
-/** @deprecated HLTB is in FAST_SYNC_JOB_ORDER; kept for test compatibility. */
-export const SLOW_SYNC_JOB_ORDER: EnrichmentJobKind[] = []
-
-/** Full Data Status sync — same as import tier. */
-export const FULL_SYNC_JOB_ORDER: EnrichmentJobKind[] = [
-  ...FAST_SYNC_JOB_ORDER,
-]
-
 export type EnqueuedSyncJob = {
   kind: EnrichmentJobKind
   id: string

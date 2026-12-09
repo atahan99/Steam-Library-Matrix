@@ -1,35 +1,26 @@
-import {
-  clearAntiCheatCache,
-  getCached,
-  setCached,
-} from "@/lib/anticheat/anticheatCache"
-import {
-  indexAwacyEntries,
-  indexLevvvelRows,
-  type AwacyIndexes,
-  type LevvvelIndexes,
-} from "@/lib/anticheat/anticheat-indexes"
-import { matchAntiCheatFromIndexes } from "@/lib/anticheat/match-from-indexes"
+import { getCached, setCached } from "@/lib/anticheat/anticheat-cache"
 import { isLevvvelEnabled } from "@/lib/anticheat/levvvel-enabled"
 import { parseLevvvelHtml } from "@/lib/anticheat/parse-levvvel-html"
 import type {
-  AntiCheatLookupResult,
   AwacyCompatibilityStatus,
   AwacyNormalizedEntry,
   AwacyRawGame,
   LevvvelDataset,
   LevvvelNormalizedRow,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 import {
   AWACY_GAMES_JSON_URL,
   AWACY_SITE,
   LEVVVEL_KERNEL_URL,
   LEVVVEL_PARTIAL_ROW_THRESHOLD,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 import { normalizeGameName } from "@/lib/utils/normalize-game-name"
 import { fetchWithTimeout } from "@/lib/utils/fetch-with-timeout"
 
-export { clearAntiCheatCache } from "@/lib/anticheat/anticheatCache"
+export {
+  clearAntiCheatCache,
+  refreshAntiCheatCaches,
+} from "@/lib/anticheat/anticheat-cache"
 export {
   indexAwacyEntries,
   indexLevvvelRows,
@@ -152,11 +143,6 @@ export const fetchAwacyGamesRaw = async (): Promise<{
   }
 }
 
-export const fetchAwacyGames = async (): Promise<AwacyNormalizedEntry[]> => {
-  const { entries } = await fetchAwacyGamesRaw()
-  return entries
-}
-
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms)
@@ -255,63 +241,3 @@ export const fetchLevvvelKernelGames = async (): Promise<LevvvelDataset> => {
 }
 
 export { parseLevvvelHtml } from "@/lib/anticheat/parse-levvvel-html"
-
-type LoadedDatasets = {
-  awacy: AwacyIndexes
-  levvvel: LevvvelIndexes
-}
-
-let loadedDatasets: LoadedDatasets | null = null
-
-export const loadAntiCheatDatasets = async (): Promise<LoadedDatasets> => {
-  if (loadedDatasets) return loadedDatasets
-
-  const [awacyEntries, levvvelDataset] = await Promise.all([
-    fetchAwacyGames(),
-    fetchLevvvelKernelGames(),
-  ])
-
-  loadedDatasets = {
-    awacy: indexAwacyEntries(awacyEntries),
-    levvvel: indexLevvvelRows(
-      levvvelDataset.rows,
-      levvvelDataset.complete,
-      levvvelDataset.error
-    ),
-  }
-  return loadedDatasets
-}
-
-export const resetLoadedAntiCheatDatasets = (): void => {
-  loadedDatasets = null
-}
-
-export const refreshAntiCheatCaches = (): void => {
-  clearAntiCheatCache()
-  resetLoadedAntiCheatDatasets()
-}
-
-export const getAntiCheatInfo = async (
-  gameName: string,
-  steamAppId?: string | number
-): Promise<AntiCheatLookupResult> => {
-  const datasets = await loadAntiCheatDatasets()
-  return matchAntiCheatFromIndexes(
-    datasets.awacy,
-    datasets.levvvel,
-    gameName,
-    steamAppId
-  )
-}
-
-export const getAntiCheatInfoWithRefresh = async (
-  gameName: string,
-  steamAppId?: string | number,
-  refresh = false
-): Promise<AntiCheatLookupResult> => {
-  if (refresh) {
-    refreshAntiCheatCaches()
-    resetLoadedAntiCheatDatasets()
-  }
-  return getAntiCheatInfo(gameName, steamAppId)
-}

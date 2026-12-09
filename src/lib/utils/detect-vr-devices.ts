@@ -92,9 +92,3 @@ export const gameMatchesVrDeviceFilter = (
   if (!labels.length) return false
   return selected.some((device) => labels.includes(device))
 }
-
-export const vrDeviceLabel = (categories: unknown[] | undefined): string => {
-  const labels = getVrDeviceLabels(categories)
-  if (!labels.length) return "—"
-  return labels.join(", ")
-}

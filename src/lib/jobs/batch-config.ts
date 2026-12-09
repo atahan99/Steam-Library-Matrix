@@ -63,9 +63,6 @@ export const getHltbConcurrency = (): number => readEnvInt("SLM_HLTB_CONCURRENCY
 /** Stagger between parallel HLTB lookups (ms). */
 export const getHltbStaggerMs = (): number => readEnvInt("SLM_HLTB_STAGGER_MS", 1000)
 
-/** Dev cron poller interval in ms (`pnpm dev:jobs`). */
-export const getDevCronMs = (): number => readEnvInt("SLM_DEV_CRON_MS", 5_000)
-
 /** Embedded worker poll interval in ms (`SLM_EMBED_JOB_WORKER=true`). */
 export const getEmbedWorkerIntervalMs = (): number =>
   readEnvInt("SLM_EMBED_WORKER_MS", 60_000)
@@ -73,11 +70,3 @@ export const getEmbedWorkerIntervalMs = (): number =>
 /** Denuvo store-page batch size per anticheat denuvo phase step. */
 export const getDenuvoStoreBatch = (): number =>
   readEnvInt("SLM_DENUVO_STORE_BATCH", 8)
-
-/** Max concurrent Denuvo store-page fetches per step. */
-export const getDenuvoStoreConcurrency = (): number =>
-  readEnvInt("SLM_DENUVO_STORE_CONCURRENCY", 2)
-
-/** Stagger between Denuvo store-page fetches (ms). */
-export const getDenuvoStoreStaggerMs = (): number =>
-  readEnvInt("SLM_DENUVO_STORE_STAGGER_MS", 400)

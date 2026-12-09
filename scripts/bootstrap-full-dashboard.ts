@@ -1,6 +1,6 @@
 /**
  * Full data bootstrap for one profile: catalogs, Denuvo backfill, app details + anti-cheat enrich.
- * Usage: npx tsx --env-file=.env scripts/bootstrap-full-dashboard.ts [steamid]
+ * Usage: pnpm bootstrap [steamid]
  */
 import { and, inArray, isNotNull, isNull } from "drizzle-orm"
 import { syncAnticheatCatalogs } from "@/lib/anticheat/sync-catalogs"
@@ -16,7 +16,7 @@ import { hasMeaningfulAntiCheatData } from "@/lib/anticheat/stats"
 import { listAnticheatCatalogPage } from "@/lib/db/list-anticheat-catalog-page"
 import { anticheatEntries } from "@/lib/db/schema"
 
-const STEAMID_DEFAULT = "76561198000000000"
+const STEAMID_DEFAULT = "76561190000000001"
 
 const backfillDenuvoFromCatalog = async () => {
   const db = getDb()

@@ -280,10 +280,6 @@ html.dark[data-theme="cyberpunk"] {
     border-color: color-mix(in oklch, var(--primary) 25%, var(--border));
   }
 
-  .text-neon-glow {
-    text-shadow: 0 0 24px var(--neon-glow);
-  }
-
   .border-neon-bottom {
     border-bottom-color: color-mix(in oklch, var(--primary) 40%, var(--border));
     box-shadow: 0 1px 0 0 color-mix(in oklch, var(--primary) 25%, transparent);
@@ -318,19 +314,6 @@ html.dark[data-theme="cyberpunk"] {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-radius: 2px;
-  }
-
-  .text-brand-neon {
-    background-image: linear-gradient(
-      135deg,
-      var(--primary) 0%,
-      color-mix(in oklch, var(--primary) 40%, var(--accent)) 45%,
-      var(--accent) 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 12px var(--neon-glow));
   }
 
   .text-product-title {
@@ -621,13 +604,8 @@ html.dark[data-theme="cyberpunk"] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .text-neon-glow,
     .border-neon-bottom {
       box-shadow: none;
-    }
-
-    .text-brand-neon {
-      filter: none;
     }
 
     .text-product-title {

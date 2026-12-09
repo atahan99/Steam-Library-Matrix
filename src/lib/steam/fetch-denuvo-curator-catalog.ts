@@ -1,9 +1,6 @@
 import { DENUVO_CURATOR_ID } from "@/lib/steam/denuvo-curator-constants"
 import { fetchWithTimeout } from "@/lib/utils/fetch-with-timeout"
-import {
-  parseSteamStoreAppidsFromHtml,
-  parseSteamStoreTotalCountFromHtml,
-} from "@/lib/steam/parse-steam-store-appids"
+import { parseSteamStoreAppidsFromHtml } from "@/lib/steam/parse-steam-store-appids"
 
 const STEAM_STORE_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -145,27 +142,5 @@ export const fetchDenuvoCuratorCatalog = async (
     error: complete
       ? undefined
       : `Denuvo curator list incomplete (${list.length} loaded${reportedTotal ? `; expected ${reportedTotal}` : ""})`,
-  }
-}
-
-export const fetchDenuvoCuratorTotalFromLandingPage = async (
-  clanId = DENUVO_CURATOR_ID
-): Promise<number | undefined> => {
-  try {
-    const res = await fetchWithTimeout(
-      `https://store.steampowered.com/curator/${clanId}-Denuvo-Watch/`,
-      {
-        headers: {
-          "User-Agent": STEAM_STORE_USER_AGENT,
-          Accept: "text/html",
-        },
-        next: { revalidate: 0 },
-      }
-    )
-    if (!res.ok) return undefined
-    const html = await res.text()
-    return parseSteamStoreTotalCountFromHtml(html)
-  } catch {
-    return undefined
   }
 }

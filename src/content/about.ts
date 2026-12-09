@@ -1,4 +1,4 @@
-import { LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheatTypes"
+import { LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheat-types"
 
 export type AboutFeature = {
   title: string

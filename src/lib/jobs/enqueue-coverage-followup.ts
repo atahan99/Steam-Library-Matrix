@@ -84,15 +84,3 @@ export const enqueueCoverageFollowUpIfNeeded = async (input: {
     }
   }
 }
-
-export const enqueueGlobalCatalogFollowUps = async (
-  ownerSteamid: string
-): Promise<void> => {
-  if (await isDenuvoCatalogSyncNeeded(false)) {
-    await enqueueEnrichmentJob({
-      steamid: ownerSteamid,
-      kind: "denuvo_catalog",
-      payload: { force: false },
-    })
-  }
-}

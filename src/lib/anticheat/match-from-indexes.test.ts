@@ -8,7 +8,7 @@ import {
   indexAwacyEntries,
   indexLevvvelRows,
 } from "@/lib/anticheat/anticheat-indexes"
-import type { AwacyNormalizedEntry } from "@/lib/anticheat/anticheatTypes"
+import type { AwacyNormalizedEntry } from "@/lib/anticheat/anticheat-types"
 
 const awacyEntry = (
   overrides: Partial<AwacyNormalizedEntry> = {}

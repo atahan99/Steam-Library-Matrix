@@ -164,5 +164,4 @@ export const useGameSearch = (): GameSearchContextValue => {
   return ctx
 }
 
-export const notifyRefreshSuccess = () => toast.success("Library synced")
 export const notifyRefreshError = (message: string) => toast.error(message)

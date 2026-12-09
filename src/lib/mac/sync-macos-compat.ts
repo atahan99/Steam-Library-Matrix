@@ -1,7 +1,6 @@
 import { getDb } from "@/lib/db/client"
 import {
   getMacosCompatCatalogStats,
-  getMacosCompatEntryCount,
   loadMacosCompatCatalogIndex,
   replaceMacosCompatCatalog,
   replaceMacosCompatEntries,
@@ -132,42 +131,5 @@ export const syncMacosCompat = async (
       )
     }
     throw error
-  }
-}
-
-let isReady = false
-let inflight: Promise<void> | null = null
-
-/**
- * Populate the Mac compatibility catalog + entries on first use.
- * Non-blocking: kicks off a background sync if empty and returns immediately,
- * so the first dashboard load is never slowed by the AppleGamingWiki fetch.
- */
-export const ensureMacosCompatReady = async (): Promise<void> => {
-  if (isReady) return
-  const entryCount = await getMacosCompatEntryCount().catch(() => 0)
-  if (entryCount > 0) {
-    isReady = true
-    return
-  }
-  if (!inflight) {
-    inflight = (async () => {
-      // Catalog may already be stored — re-match without a network fetch.
-      const stats = await getMacosCompatCatalogStats().catch(() => ({ count: 0 }))
-      if (stats.count > 0) {
-        await rematchMacosCompatEntries()
-      } else {
-        await syncMacosCompat()
-      }
-    })()
-      .then(() => {
-        isReady = true
-      })
-      .catch((error) => {
-        console.warn("[macos-compat] initial population failed:", error)
-      })
-      .finally(() => {
-        inflight = null
-      })
   }
 }

@@ -59,7 +59,7 @@ vi.mock("@/lib/db/client", () => ({
 
 import { syncProfileWishlist } from "@/lib/db/profile-wishlist"
 
-const STEAMID = "76561198000000001"
+const STEAMID = "76561190000000001"
 const UNRELEASED_APPID = 2999990
 
 beforeEach(() => {

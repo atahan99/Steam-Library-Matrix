@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS_TTL_HOURS } from "@/lib/enrichment/enrichment-ttl"
-import type { ProfileGameAchievementRow } from "@/lib/db/profile-achievements-safe"
+import type { ProfileGameAchievementRow } from "@/lib/db/profile-achievements"
 import { isCacheFresh } from "@/lib/utils/cache"
 import type { DashboardGame } from "@/types/dashboard"
 

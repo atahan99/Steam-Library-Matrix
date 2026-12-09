@@ -1,4 +1,4 @@
-import type { AntiCheatCacheKey } from "@/lib/anticheat/anticheatTypes"
+import type { AntiCheatCacheKey } from "@/lib/anticheat/anticheat-types"
 
 type CacheEntry<T> = {
   value: T

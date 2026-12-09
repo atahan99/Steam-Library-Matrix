@@ -9,7 +9,7 @@ import type { DashboardGame } from "@/types/dashboard"
 import {
   AWACY_SITE,
   LEVVVEL_KERNEL_URL,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 import { DENUVO_CURATOR_URL } from "@/lib/steam/denuvo-curator-constants"
 import { formatDateTimeDisplay } from "@/lib/utils/format-datetime"
 

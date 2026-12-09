@@ -1,49 +1,8 @@
-import { existsSync, readFileSync } from "node:fs"
-import { join } from "node:path"
 import { connection } from "next/server"
 
-const envFileRoots = (): string[] => {
-  const roots = [process.env.APP_ROOT, process.cwd()].filter(
-    (root): root is string => Boolean(root?.trim())
-  )
-  return [...new Set(roots)]
-}
-
-const envFilePaths = (): string[] => {
-  const names = [
-    ".env.production.local",
-    ".env.production",
-    ".env.local",
-    ".env",
-  ] as const
-  const paths: string[] = []
-  for (const root of envFileRoots()) {
-    for (const name of names) {
-      paths.push(join(root, name))
-    }
-  }
-  paths.push("/app/.env.production", "/app/.env")
-  return [...new Set(paths)]
-}
-
-const readEnvVarFromFiles = (name: string): string | undefined => {
-  const pattern = new RegExp(`^${name}=(.+)$`, "m")
-  for (const path of envFilePaths()) {
-    if (!existsSync(path)) continue
-    const match = readFileSync(path, "utf8").match(pattern)
-    if (match?.[1]) return match[1].trim()
-  }
-  return undefined
-}
-
-/** Read env at runtime (Next 16 standalone may inline bare process.env at build). */
-export const getRuntimeEnv = (name: string): string | undefined => {
-  const fromProcess = process.env[name]?.trim()
-  if (fromProcess) return fromProcess
-  const fromFiles = readEnvVarFromFiles(name)
-  if (fromFiles) return fromFiles
-  return undefined
-}
+/** Trimmed process.env value; empty counts as unset. Next and `tsx --env-file` load .env files. */
+export const getRuntimeEnv = (name: string): string | undefined =>
+  process.env[name]?.trim() || undefined
 
 let inNextRequestScope: boolean | undefined
 

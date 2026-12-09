@@ -24,7 +24,7 @@ describe("getLatestRefreshLogBySource", () => {
         message: "Levvvel fetch failed",
         startedAt: new Date("2026-06-05T12:00:00Z"),
         finishedAt: new Date("2026-06-05T12:01:00Z"),
-        steamid: "76561198000000001",
+        steamid: "76561190000000001",
       },
       {
         source: "anticheat_catalog",
@@ -32,7 +32,7 @@ describe("getLatestRefreshLogBySource", () => {
         message: null,
         startedAt: new Date("2026-06-04T12:00:00Z"),
         finishedAt: new Date("2026-06-04T12:01:00Z"),
-        steamid: "76561198000000001",
+        steamid: "76561190000000001",
       },
       {
         source: "denuvo_catalog",
@@ -40,11 +40,11 @@ describe("getLatestRefreshLogBySource", () => {
         message: null,
         startedAt: new Date("2026-06-05T11:00:00Z"),
         finishedAt: new Date("2026-06-05T11:02:00Z"),
-        steamid: "76561198000000001",
+        steamid: "76561190000000001",
       },
     ])
 
-    const rows = await getLatestRefreshLogBySource("76561198000000001")
+    const rows = await getLatestRefreshLogBySource("76561190000000001")
 
     expect(rows).toHaveLength(2)
     expect(rows.find((r) => r.source === "anticheat_catalog")).toMatchObject({
@@ -64,7 +64,7 @@ describe("getLatestRefreshLogBySource", () => {
         message: "profile B error",
         startedAt: new Date("2026-06-05T13:00:00Z"),
         finishedAt: new Date("2026-06-05T13:01:00Z"),
-        steamid: "76561198000000002",
+        steamid: "76561190000000002",
       },
       {
         source: "anticheat",
@@ -72,11 +72,11 @@ describe("getLatestRefreshLogBySource", () => {
         message: null,
         startedAt: new Date("2026-06-05T12:00:00Z"),
         finishedAt: new Date("2026-06-05T12:01:00Z"),
-        steamid: "76561198000000001",
+        steamid: "76561190000000001",
       },
     ])
 
-    const rows = await getLatestRefreshLogBySource("76561198000000001")
+    const rows = await getLatestRefreshLogBySource("76561190000000001")
 
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({

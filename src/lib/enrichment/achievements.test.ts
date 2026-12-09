@@ -50,12 +50,12 @@ describe("enrichSingleAchievement", () => {
       completionPercent: 24,
     })
 
-    await enrichSingleAchievement("76561198000000000", 570, false, {
+    await enrichSingleAchievement("76561190000000001", 570, false, {
       applyDelay: false,
     })
 
     expect(mockedGetPlayerAchievementStats).toHaveBeenCalledWith(
-      "76561198000000000",
+      "76561190000000001",
       570,
       { cachedTotalCount: 42 }
     )

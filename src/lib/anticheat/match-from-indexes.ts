@@ -3,12 +3,12 @@ import type {
   AntiCheatMatchConfidence,
   AwacyNormalizedEntry,
   LevvvelNormalizedRow,
-} from "@/lib/anticheat/anticheatTypes"
+} from "@/lib/anticheat/anticheat-types"
 import type {
   AwacyIndexes,
   LevvvelIndexes,
 } from "@/lib/anticheat/anticheat-indexes"
-import { AWACY_SITE } from "@/lib/anticheat/anticheatTypes"
+import { AWACY_SITE } from "@/lib/anticheat/anticheat-types"
 import { calcNameSimilarity } from "@/lib/enrichment/hltb-client"
 import { normalizeGameName } from "@/lib/utils/normalize-game-name"
 

@@ -1,6 +1,5 @@
 import { eq, inArray } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
-import { isMissingRelationError } from "@/lib/db/db-relation-error"
 import { profileGames, profileWishlist, steamGames } from "@/lib/db/schema"
 
 const fetchAllAppids = async (
@@ -55,20 +54,16 @@ export const getUnionProfileAppids = async (
     }
   }
 
-  try {
-    for (let i = 0; i < uniqueSteamids.length; i += chunkSize) {
-      const steamidChunk = uniqueSteamids.slice(i, i + chunkSize)
-      const rows = await db
-        .select({ appid: profileWishlist.appid })
-        .from(profileWishlist)
-        .where(inArray(profileWishlist.steamid, steamidChunk))
+  for (let i = 0; i < uniqueSteamids.length; i += chunkSize) {
+    const steamidChunk = uniqueSteamids.slice(i, i + chunkSize)
+    const rows = await db
+      .select({ appid: profileWishlist.appid })
+      .from(profileWishlist)
+      .where(inArray(profileWishlist.steamid, steamidChunk))
 
-      for (const row of rows) {
-        union.add(row.appid)
-      }
+    for (const row of rows) {
+      union.add(row.appid)
     }
-  } catch (error) {
-    if (!isMissingRelationError(error)) throw error
   }
 
   return [...union]
@@ -81,12 +76,8 @@ export const getProfileAppids = async (steamid: string): Promise<number[]> => {
     appids.add(appid)
   }
 
-  try {
-    for (const appid of await fetchAllAppids(profileWishlist, steamid)) {
-      appids.add(appid)
-    }
-  } catch (error) {
-    if (!isMissingRelationError(error)) throw error
+  for (const appid of await fetchAllAppids(profileWishlist, steamid)) {
+    appids.add(appid)
   }
 
   return [...appids]

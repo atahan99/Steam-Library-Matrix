@@ -3,7 +3,6 @@ import {
   collectVrDeviceFilterOptions,
   gameMatchesVrDeviceFilter,
   getVrDeviceLabels,
-  vrDeviceLabel,
 } from "@/lib/utils/detect-vr-devices"
 
 const beatSaberCategories = [
@@ -80,17 +79,5 @@ describe("gameMatchesVrDeviceFilter", () => {
     expect(
       gameMatchesVrDeviceFilter([{ description: "VR Support" }], ["VR Only"])
     ).toBe(false)
-  })
-})
-
-describe("vrDeviceLabel", () => {
-  it("returns em dash when empty", () => {
-    expect(vrDeviceLabel(undefined)).toBe("—")
-  })
-
-  it("joins labels for table display", () => {
-    expect(vrDeviceLabel(beatSaberCategories)).toBe(
-      "VR Support, VR Only, Tracked controllers, SteamVR"
-    )
   })
 })

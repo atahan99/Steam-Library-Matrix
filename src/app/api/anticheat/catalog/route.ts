@@ -3,12 +3,6 @@ import {
   listAnticheatCatalogPage,
   type AnticheatCatalogBrowseSource,
 } from "@/lib/db/list-anticheat-catalog-page"
-import {
-  ANTICHEAT_CATALOG_MIGRATION_HINT,
-  DENUVO_CATALOG_MIGRATION_HINT,
-  formatDbError,
-  isMissingCatalogTableError,
-} from "@/lib/db/catalog-table-error"
 import { runApiRoute } from "@/lib/api/with-api-route"
 
 const SOURCES: AnticheatCatalogBrowseSource[] = ["awacy", "levvvel", "denuvo"]
@@ -35,26 +29,12 @@ export const GET = async (request: Request) =>
     const limit = Number(url.searchParams.get("limit") ?? "25")
     const offset = Number(url.searchParams.get("offset") ?? "0")
 
-    try {
-      const result = await listAnticheatCatalogPage({
-        source,
-        search,
-        limit: Number.isFinite(limit) ? limit : 25,
-        offset: Number.isFinite(offset) ? offset : 0,
-      })
+    const result = await listAnticheatCatalogPage({
+      source,
+      search,
+      limit: Number.isFinite(limit) ? limit : 25,
+      offset: Number.isFinite(offset) ? offset : 0,
+    })
 
-      return NextResponse.json(result)
-    } catch (error) {
-      if (isMissingCatalogTableError(error)) {
-        const message = formatDbError(error)
-        const hint = message.includes("denuvo")
-          ? DENUVO_CATALOG_MIGRATION_HINT
-          : ANTICHEAT_CATALOG_MIGRATION_HINT
-        return NextResponse.json(
-          { error: `${message} ${hint}` },
-          { status: 503 }
-        )
-      }
-      throw error
-    }
+    return NextResponse.json(result)
   })

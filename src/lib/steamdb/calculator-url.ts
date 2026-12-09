@@ -67,8 +67,3 @@ export const buildCalculatorUrl = (steamid: string, cc: string) => {
   const country = normalizeCountryCode(cc)
   return `https://steamdb.info/calculator/${steamid}/?cc=${country}`
 }
-
-export const getCountryLabel = (cc: string) => {
-  const code = normalizeCountryCode(cc)
-  return STEAMDB_COUNTRY_OPTIONS.find((o) => o.value === code)?.label ?? code
-}

@@ -101,7 +101,7 @@ describe("resolveAppidsForSource", () => {
     ])
 
     const appids = await resolveAppidsForSource("app_details", {
-      steamid: "76561198000000001",
+      steamid: "76561190000000001",
       force: false,
     })
 
@@ -133,7 +133,7 @@ describe("resolveAppidsForSource", () => {
     ])
 
     const rows = await resolveAppidsForSource("hltb", {
-      steamid: "76561198000000001",
+      steamid: "76561190000000001",
       force: false,
       missingOnly: true,
     })
@@ -163,7 +163,7 @@ describe("resolveAppidsForSource", () => {
     ])
 
     const rows = await resolveAppidsForSource("hltb", {
-      steamid: "76561198000000001",
+      steamid: "76561190000000001",
       force: false,
       missingOnly: true,
     })
@@ -182,7 +182,7 @@ describe("resolveAppidsForSource", () => {
     mockedGetProfileGamesForEnrichment.mockResolvedValue(games)
 
     const rows = await resolveAppidsForSource("hltb", {
-      steamid: "76561198000000001",
+      steamid: "76561190000000001",
       force: true,
       missingOnly: false,
     })
@@ -204,7 +204,7 @@ describe("resolveAppidsForSource", () => {
     mockedGetProfileAppids.mockResolvedValue([1, 2, 3])
 
     const appids = await resolveAppidsForSource("protondb", {
-      steamid: "76561198000000001",
+      steamid: "76561190000000001",
       force: false,
     })
 

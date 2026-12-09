@@ -1,16 +1,17 @@
-import { loadAnticheatCatalogIndexes } from "@/lib/db/anticheat-catalog"
-import { isAnticheatCatalogReadySafe } from "@/lib/db/anticheat-catalog-safe"
+import {
+  isAnticheatCatalogReady,
+  loadAnticheatCatalogIndexes,
+} from "@/lib/db/anticheat-catalog"
 import {
   getDenuvoCatalogStats,
   loadAllDenuvoCatalogAppids,
 } from "@/lib/db/denuvo-catalog"
 import { eq } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
-import { formatDbError } from "@/lib/db/catalog-table-error"
 import { anticheatEntries } from "@/lib/db/schema"
 import { ANTICHEAT_TTL_HOURS } from "@/lib/enrichment/resolve-enrichment-appids"
 import { isCacheFresh } from "@/lib/utils/cache"
-import { awacyGameUrl } from "@/lib/anticheat/anticheatClient"
+import { awacyGameUrl } from "@/lib/anticheat/anticheat-client"
 import {
   detectDenuvoAntiCheatFromNames,
   resolveDenuvoAntiTamper,
@@ -23,11 +24,12 @@ import {
   matchAntiCheatFromIndexes,
 } from "@/lib/anticheat/match-from-indexes"
 import { syncAnticheatCatalogs } from "@/lib/anticheat/sync-catalogs"
-import { LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheatTypes"
+import { LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheat-types"
 import { checkSteamDenuvo } from "@/lib/steam/denuvo"
 import { isDenuvoStoreRefreshNeeded } from "@/lib/steam/denuvo/is-denuvo-data-fresh"
 import type { DenuvoSourceKind } from "@/lib/steam/denuvo/types"
 import { delay } from "@/lib/utils/delay"
+import { getErrorMessage } from "@/lib/utils/get-error-message"
 
 const STORE_PAGE_FETCH_DELAY_MS = 250
 
@@ -35,11 +37,7 @@ const SCHEMA_MIGRATION_HINT =
   "Anti-cheat database columns are missing. Run pnpm db:migrate against your DATABASE_URL."
 
 const isAnticheatSchemaMismatch = (message?: string | null): boolean =>
-  Boolean(
-    message?.includes("schema cache") ||
-      message?.includes("anticheat") ||
-      message?.includes("does not exist")
-  )
+  Boolean(message?.includes("anticheat"))
 
 type AnticheatUpsertValues = typeof anticheatEntries.$inferInsert
 
@@ -96,11 +94,11 @@ export const loadAnticheatEnrichContext = async (): Promise<AnticheatEnrichConte
 export const ensureAnticheatCatalogsReady = async (
   steamid: string
 ): Promise<{ ready: true } | { ready: false; catalogError: string }> => {
-  const catalogReady = await isAnticheatCatalogReadySafe()
+  const catalogReady = await isAnticheatCatalogReady()
   if (catalogReady.ready) return { ready: true }
 
   await syncAnticheatCatalogs(steamid, { force: false })
-  const afterSync = await isAnticheatCatalogReadySafe()
+  const afterSync = await isAnticheatCatalogReady()
   if (afterSync.ready) return { ready: true }
 
   return {
@@ -299,7 +297,7 @@ export const enrichSingleAnticheat = async (
       })
       return { checked: 1, updated: 1, failed: 0 }
     } catch (inconclusiveError) {
-      const message = formatDbError(inconclusiveError)
+      const message = getErrorMessage(inconclusiveError)
       console.error(`Anti-cheat inconclusive upsert failed for ${appid}`, message)
       if (isAnticheatSchemaMismatch(message)) {
         return { checked: 1, updated: 0, failed: 1, schemaError: SCHEMA_MIGRATION_HINT }
@@ -359,7 +357,7 @@ export const enrichSingleAnticheat = async (
     })
     return { checked: 1, updated: 1, failed: 0 }
   } catch (upsertError) {
-    const message = formatDbError(upsertError)
+    const message = getErrorMessage(upsertError)
     console.error(`Anti-cheat upsert failed for ${appid}`, message)
     if (isAnticheatSchemaMismatch(message)) {
       return { checked: 1, updated: 0, failed: 1, schemaError: SCHEMA_MIGRATION_HINT }

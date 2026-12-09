@@ -12,7 +12,7 @@ import {
   fetchAwacyGamesRaw,
   fetchLevvvelKernelGames,
   refreshAntiCheatCaches,
-} from "@/lib/anticheat/anticheatClient"
+} from "@/lib/anticheat/anticheat-client"
 import { isLevvvelEnabled } from "@/lib/anticheat/levvvel-enabled"
 
 export type SyncAnticheatCatalogsResult = {

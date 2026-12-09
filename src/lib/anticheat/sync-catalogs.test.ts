@@ -13,7 +13,7 @@ vi.mock("@/lib/db/refresh-log", () => ({
   startRefreshLog: vi.fn(async () => 1),
   finishRefreshLog: vi.fn(),
 }))
-vi.mock("@/lib/anticheat/anticheatClient", () => ({
+vi.mock("@/lib/anticheat/anticheat-client", () => ({
   fetchAwacyGamesRaw: vi.fn(),
   fetchLevvvelKernelGames: vi.fn(),
   refreshAntiCheatCaches: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock("@/lib/anticheat/anticheatClient", () => ({
 import {
   fetchAwacyGamesRaw,
   fetchLevvvelKernelGames,
-} from "@/lib/anticheat/anticheatClient"
+} from "@/lib/anticheat/anticheat-client"
 import { syncAnticheatCatalogs } from "@/lib/anticheat/sync-catalogs"
 import {
   getAnticheatCatalogStats,

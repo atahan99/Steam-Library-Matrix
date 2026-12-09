@@ -1,21 +1,5 @@
-import type { EnrichmentCoverage, SourceCoverage } from "@/lib/enrichment/coverage-for-appids"
+import type { SourceCoverage } from "@/lib/enrichment/coverage-for-appids"
 import type { JobProgress } from "@/lib/jobs/types"
-
-export const SYNC_PROGRESS_SOURCES = [
-  "app_details",
-  "protondb",
-  "anticheat",
-  "hltb",
-] as const
-
-export type SyncProgressSourceKey = (typeof SYNC_PROGRESS_SOURCES)[number]
-
-export const SYNC_PROGRESS_SOURCE_LABELS: Record<SyncProgressSourceKey, string> = {
-  app_details: "App details",
-  protondb: "ProtonDB",
-  anticheat: "Anti-cheat",
-  hltb: "HowLongToBeat",
-}
 
 const ENRICHMENT_JOB_KINDS = new Set([
   "app_details",
@@ -39,7 +23,7 @@ export type SyncStatusSourceRow = {
   processed: number
   missing: number
   percent: number
-  /** Titles satisfied from bundled/global cache (no live fetch needed). */
+  /** Titles that already have data (no live fetch needed). */
   cachedReady?: number
   /** Titles still needing background fetch. */
   backgroundRemaining?: number
@@ -47,11 +31,6 @@ export type SyncStatusSourceRow = {
   scope?: "library" | "enrich_pool"
   /** Some of the processed data is past its refresh age. Old data still counts as processed. */
   stale?: boolean
-}
-
-/** @deprecated Use SyncStatusSourceRow */
-export type SyncProgressSource = SyncStatusSourceRow & {
-  key: SyncProgressSourceKey | string
 }
 
 export type SyncProgressSnapshot = {
@@ -171,36 +150,6 @@ export const computeSyncProgressFromSources = (input: {
     incompleteSourceCount,
     sources,
   }
-}
-
-export const computeSyncProgress = (input: {
-  coverage: EnrichmentCoverage
-  activeJobs: ActiveJobSummary[]
-  enrichTotal: number
-}): SyncProgressSnapshot => {
-  const sources: SyncStatusSourceRow[] = SYNC_PROGRESS_SOURCES.map((key) => {
-    const row = input.coverage[key]
-    const processed = processedCountForSource(row)
-    const percent =
-      row.total > 0 ? Math.round((processed / row.total) * 100) : 100
-
-    return {
-      key,
-      label: SYNC_PROGRESS_SOURCE_LABELS[key],
-      total: row.total,
-      withData: row.withData,
-      processed,
-      missing: row.missing,
-      percent,
-    }
-  })
-
-  return computeSyncProgressFromSources({
-    sources,
-    enrichTotal: input.enrichTotal,
-    libraryTotal: input.enrichTotal,
-    activeJobs: input.activeJobs,
-  })
 }
 
 export const formatEtaSeconds = (seconds: number | null | undefined): string | null => {

@@ -1,4 +1,4 @@
-import { AWACY_SITE, LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheatTypes"
+import { AWACY_SITE, LEVVVEL_KERNEL_URL } from "@/lib/anticheat/anticheat-types"
 import { computeCompletionPercent } from "@/lib/dashboard/achievement-completion"
 import { TAGS_PER_GAME } from "@/lib/dashboard/genre-chart-data"
 import { resolveDenuvoDisplayState } from "@/lib/steam/denuvo/resolve-denuvo-display-state"

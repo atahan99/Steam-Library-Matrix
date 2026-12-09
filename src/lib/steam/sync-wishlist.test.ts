@@ -12,7 +12,6 @@ vi.mock("@/lib/steam/steam-api", () => ({
 vi.mock("@/lib/db/profile-wishlist", () => ({
   syncProfileWishlist: vi.fn(),
   setWishlistSyncError: vi.fn(),
-  getWishlistSchemaHint: vi.fn(),
 }))
 
 import { syncProfileWishlist } from "@/lib/db/profile-wishlist"
@@ -49,7 +48,7 @@ describe("syncSteamWishlist", () => {
   })
 
   it("persists deduped wishlist items using GetAppList names only", async () => {
-    const steamid = "76561198000000001"
+    const steamid = "76561190000000001"
     const placeholderAppid = 2999990
 
     mockedFetchSteamWishlist.mockResolvedValue([

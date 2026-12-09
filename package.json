@@ -1,8 +1,17 @@
 {
   "name": "steam-library-matrix",
   "version": "0.1.0",
+  "description": "Self-hosted dashboard for a Steam library: Linux, Steam Deck, anti-cheat, Denuvo, completion times, reviews, Mac, VR, achievements and backlog.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/atahan99/Steam-Library-Matrix"
+  },
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.24.0",
   "scripts": {
     "dev": "next dev",
     "dev:jobs": "tsx --env-file=.env scripts/dev-cron-loop.ts",
@@ -13,22 +22,15 @@
     "docker:down": "docker compose -f docker/compose.yml down",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run --exclude '**/*.live.test.ts'",
-    "test:anticheat": "vitest run src/lib/anticheat",
-    "test:denuvo": "vitest run src/lib/steam/denuvo --exclude '**/*.live.test.ts'",
     "test:denuvo:live": "vitest run --config vitest.live.config.ts",
-    "test:denuvo:print": "tsx scripts/print-denuvo-results.ts",
-    "inspect:anticheat-catalogs": "tsx --env-file=.env scripts/inspect-anticheat-catalogs.ts",
-    "setup:anticheat": "tsx --env-file=.env scripts/setup-anticheat-and-denuvo.ts",
-    "sync:full": "SLM_CLI=1 tsx --env-file=.env scripts/run-full-profile-sync.ts",
-    "backfill:denuvo": "tsx --env-file=.env scripts/backfill-denuvo-from-catalog.ts",
-    "bootstrap": "npx tsx --env-file=.env scripts/bootstrap-full-dashboard.ts",
+    "bootstrap": "tsx --env-file=.env scripts/bootstrap-full-dashboard.ts",
     "db:migrate": "tsx --env-file=.env scripts/db-migrate.ts",
     "db:verify": "tsx --env-file=.env scripts/db-verify.ts",
     "db:studio": "drizzle-kit studio",
     "store:throttle": "tsx --env-file=.env scripts/reset-steam-store-throttle.ts",
-    "store:reset-throttle": "tsx --env-file=.env scripts/reset-steam-store-throttle.ts --reset",
-    "test:wishlist": "vitest run src/lib/steam/fetch-wishlist.test.ts",
+    "themes:generate": "node scripts/generate-theme-css.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

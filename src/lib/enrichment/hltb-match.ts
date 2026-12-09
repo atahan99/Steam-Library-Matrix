@@ -4,7 +4,6 @@ import { normalizeGameTitle } from "@/lib/utils/normalize-game-name"
 
 export const HLTB_MIN_CONFIDENCE = 0.55
 export const HLTB_NAME_ACCEPT_CONFIDENCE = 0.72
-export const HLTB_BASE_TITLE_ACCEPT_CONFIDENCE = 0.62
 
 export const EDITION_STOPWORDS = new Set([
   "edition",
@@ -345,7 +344,7 @@ export type HltbDetailAcceptance =
   | {
       ok: true
       confidence: number
-      via: "steam_id" | "edition_variant" | "base_title" | "search_confidence"
+      via: "steam_id" | "edition_variant" | "search_confidence"
     }
   | { ok: false; reason: string }
 
@@ -374,21 +373,6 @@ export const evaluateHltbDetailAcceptance = (
     return {
       ok: false,
       reason: `steam id mismatch (HLTB links ${detail.profileSteam})`,
-    }
-  }
-
-  const steamBase = getBaseTitle(steamName)
-  const detailBase = getBaseTitle(detail.gameName)
-  if (
-    steamBase &&
-    detailBase &&
-    steamBase === detailBase &&
-    match.confidence >= HLTB_BASE_TITLE_ACCEPT_CONFIDENCE
-  ) {
-    return {
-      ok: true,
-      confidence: Math.max(match.confidence, 0.84),
-      via: "base_title",
     }
   }
 

@@ -27,7 +27,7 @@ type MockJob = {
 const pendingByKind: MockJob[] = [
   {
     id: "job-proton",
-    steamid: "76561198000000000",
+    steamid: "76561190000000001",
     kind: "protondb",
     payload: { cursor: 0 },
     attempts: 0,
@@ -35,7 +35,7 @@ const pendingByKind: MockJob[] = [
   },
   {
     id: "job-app",
-    steamid: "76561198000000000",
+    steamid: "76561190000000001",
     kind: "app_details",
     payload: { cursor: 0 },
     attempts: 0,
@@ -43,7 +43,7 @@ const pendingByKind: MockJob[] = [
   },
   {
     id: "job-hltb",
-    steamid: "76561198000000000",
+    steamid: "76561190000000001",
     kind: "hltb",
     payload: { cursor: 0 },
     attempts: 0,

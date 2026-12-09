@@ -5,11 +5,11 @@
  * After switching to a new IP (phone hotspot), reset so local cooldown from a
  * prior ban does not block scans on the fresh IP:
  *
- *   pnpm store:reset-throttle
+ *   pnpm store:throttle --reset
  *
  * Usage:
- *   pnpm store:throttle          # show status (default)
- *   pnpm store:reset-throttle    # clear cooldown + counters
+ *   pnpm store:throttle            # show status (default)
+ *   pnpm store:throttle --reset    # clear cooldown + counters
  */
 import { closeDb } from "@/lib/db/client"
 import {
@@ -48,7 +48,7 @@ const main = async () => {
 
   if (status.isCooldownActive && status.cooldownUntil != null) {
     const remainingMin = Math.ceil((status.cooldownUntil - Date.now()) / 60_000)
-    console.log(`  remaining: ~${remainingMin} min (or run pnpm store:reset-throttle after switching IP)`)
+    console.log(`  remaining: ~${remainingMin} min (or run pnpm store:throttle --reset after switching IP)`)
   }
 
   await closeDb()
