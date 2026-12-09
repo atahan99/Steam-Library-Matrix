@@ -45,8 +45,8 @@ describe("batch-config", () => {
   })
 
 
-  it("getHltbStaggerMs defaults to 300", () => {
-    expect(getHltbStaggerMs()).toBe(300)
+  it("getHltbStaggerMs defaults to 1000", () => {
+    expect(getHltbStaggerMs()).toBe(1000)
   })
 
   it("uses default batch sizes when env is unset", () => {

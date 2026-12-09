@@ -3,6 +3,30 @@ import { getDb } from "@/lib/db/client"
 import { enrichmentJobs } from "@/lib/db/schema"
 import type { EnrichmentJobKind, JobPayload } from "@/lib/jobs/types"
 
+/** Options a pending job must gain from a later request; null when the request adds nothing. */
+const widenPendingPayload = (
+  current: JobPayload,
+  next: JobPayload
+): JobPayload | null => {
+  const force = Boolean(current.force || next.force)
+  // No scope means the whole library, so a scope only survives when both sides have one.
+  const scopeAppids =
+    current.scopeAppids?.length && next.scopeAppids?.length
+      ? [...new Set([...current.scopeAppids, ...next.scopeAppids])]
+      : undefined
+  const widened =
+    force !== Boolean(current.force) ||
+    (scopeAppids?.length ?? 0) !== (current.scopeAppids?.length ?? 0)
+  if (!widened) return null
+  // Targets changed: drop the resolved appids and cursor so the job resolves them again.
+  return {
+    ...next,
+    force,
+    scopeAppids,
+    missingOnly: current.missingOnly && next.missingOnly,
+  }
+}
+
 export const enqueueEnrichmentJob = async (input: {
   steamid: string
   kind: EnrichmentJobKind
@@ -10,8 +34,29 @@ export const enqueueEnrichmentJob = async (input: {
 }): Promise<{ id: string; status: "created" | "existing" }> => {
   const db = getDb()
 
+  // The partial unique index allows one pending/running job per profile and kind.
+  const created = await db
+    .insert(enrichmentJobs)
+    .values({
+      steamid: input.steamid,
+      kind: input.kind,
+      status: "pending",
+      payload: input.payload ?? {},
+      progress: {},
+    })
+    .onConflictDoNothing()
+    .returning({ id: enrichmentJobs.id })
+
+  if (created[0]?.id) {
+    return { id: created[0].id, status: "created" }
+  }
+
   const active = await db
-    .select({ id: enrichmentJobs.id })
+    .select({
+      id: enrichmentJobs.id,
+      status: enrichmentJobs.status,
+      payload: enrichmentJobs.payload,
+    })
     .from(enrichmentJobs)
     .where(
       and(
@@ -22,27 +67,26 @@ export const enqueueEnrichmentJob = async (input: {
     )
     .limit(1)
 
-  if (active[0]?.id) {
-    return { id: active[0].id, status: "existing" }
-  }
-
-  const rows = await db
-    .insert(enrichmentJobs)
-    .values({
-      steamid: input.steamid,
-      kind: input.kind,
-      status: "pending",
-      payload: input.payload ?? {},
-      progress: {},
-    })
-    .returning({ id: enrichmentJobs.id })
-
-  const id = rows[0]?.id
-  if (!id) {
+  const existing = active[0]
+  if (!existing) {
     throw new Error("Failed to enqueue job")
   }
 
-  return { id, status: "created" }
+  // shortcut: a running job keeps its payload (the worker overwrites it when the step ends); enqueue again once it finishes if the new options matter.
+  const widened =
+    existing.status === "pending" && input.payload
+      ? widenPendingPayload((existing.payload ?? {}) as JobPayload, input.payload)
+      : null
+  if (widened) {
+    await db
+      .update(enrichmentJobs)
+      .set({ payload: widened })
+      .where(
+        and(eq(enrichmentJobs.id, existing.id), eq(enrichmentJobs.status, "pending"))
+      )
+  }
+
+  return { id: existing.id, status: "existing" }
 }
 
 export const getEnrichmentJob = async (id: string) => {

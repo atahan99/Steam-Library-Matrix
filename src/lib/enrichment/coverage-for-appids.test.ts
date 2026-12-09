@@ -176,3 +176,14 @@ describe("computeEnrichmentCoverageFromGames", () => {
     }
   })
 })
+
+describe("expired count", () => {
+  it("counts old lookups only, not fresh lookups that found nothing", () => {
+    const coverage = computeEnrichmentCoverageFromGames([
+      baseGame(1, { protondb: { tier: "unknown", lastCheckedAt: freshCheckedAt } }),
+      baseGame(2, { protondb: { tier: "gold", lastCheckedAt: staleCheckedAt } }),
+    ])
+    expect(coverage.protondb.stale).toBe(2)
+    expect(coverage.protondb.expired).toBe(1)
+  })
+})

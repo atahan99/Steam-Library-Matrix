@@ -108,12 +108,13 @@ const resolveSteamDeckProcessed = (
   return deckWithData
 }
 
-const buildCountSource = (
+export const buildCountSource = (
   key: string,
   label: string,
   total: number,
   processed: number,
-  withData?: number
+  withData?: number,
+  stale = false
 ): SyncStatusSourceRow => {
   const safeTotal = Math.max(total, 0)
   const safeProcessed = Math.min(Math.max(processed, 0), safeTotal)
@@ -128,6 +129,7 @@ const buildCountSource = (
     missing: Math.max(safeTotal - safeProcessed, 0),
     percent:
       safeTotal > 0 ? Math.round((safeProcessed / safeTotal) * 100) : 100,
+    stale,
   }
 }
 
@@ -152,6 +154,7 @@ const mapEnrichmentSource = (
     cachedReady: processed,
     backgroundRemaining: row.missing,
     scope,
+    stale: (row.expired ?? 0) > 0,
   }
 }
 
@@ -211,7 +214,11 @@ export const buildDashboardSyncStatus = async (
   const libraryGames = enrichGames.filter((game) => libraryAppidSet.has(game.appid))
 
   const achievementRows = [...achievementByAppid.values()]
-  const achievementsResolved = countAchievementsResolvedRows(achievementRows)
+  // Checked once counts as processed, however long ago; age only sets the stale flag.
+  // Counting only fresh rows left an idle app stuck below 100% with nothing queued.
+  const achievementsChecked = achievementRows.filter((row) => row.last_checked_at).length
+  const achievementsStale =
+    countAchievementsResolvedRows(achievementRows) < achievementsChecked
   const achievementsWithData = countAchievementsEnrichedRows(achievementRows)
 
   const deckWithData = libraryGames.filter(hasAuthoritativeSteamDeckStatus).length
@@ -220,7 +227,8 @@ export const buildDashboardSyncStatus = async (
   const hltbWithData = libraryGames.filter(
     (game) => Boolean(game.hltb?.mainStoryMinutes)
   ).length
-  const steamspyResolved = libraryGames.filter(isSteamSpyResolved).length
+  const steamspyChecked = libraryGames.filter((game) => game.steamspy?.lastCheckedAt)
+  const steamspyStale = !steamspyChecked.every(isSteamSpyResolved)
   const steamspyWithData = libraryGames.filter(hasSteamSpyData).length
 
   const anticheatCatalog = await getAnticheatCatalogStatsSafe()
@@ -253,8 +261,8 @@ export const buildDashboardSyncStatus = async (
     coverage.app_details.missing +
     coverage.protondb.missing +
     coverage.hltb.missing +
-    Math.max(0, libraryTotal - achievementsResolved) +
-    Math.max(0, libraryTotal - steamspyResolved)
+    Math.max(0, libraryTotal - achievementsChecked) +
+    Math.max(0, libraryTotal - steamspyChecked.length)
 
   const sources: SyncStatusSourceRow[] = [
     buildCountSource(
@@ -276,8 +284,9 @@ export const buildDashboardSyncStatus = async (
       "steam_achievements",
       "Steam achievements",
       libraryTotal,
-      achievementsResolved,
-      achievementsWithData
+      achievementsChecked,
+      achievementsWithData,
+      achievementsStale
     ),
     buildCountSource(
       "steam_deck",
@@ -297,7 +306,14 @@ export const buildDashboardSyncStatus = async (
       anticheatWithData
     ),
     mapEnrichmentSource("hltb", "HowLongToBeat", coverage.hltb, hltbWithData),
-    buildCountSource("steamspy", "SteamSpy", libraryTotal, steamspyResolved, steamspyWithData),
+    buildCountSource(
+      "steamspy",
+      "SteamSpy",
+      libraryTotal,
+      steamspyChecked.length,
+      steamspyWithData,
+      steamspyStale
+    ),
   ]
 
   return computeSyncProgressFromSources({

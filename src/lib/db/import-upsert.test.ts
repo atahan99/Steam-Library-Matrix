@@ -15,7 +15,9 @@ const { runMigrations, MIGRATION_FILES_ORDERED } = await import(
   "@/lib/db/migrate"
 )
 const { upsertGames } = await import("@/lib/db/games")
-const { upsertProfileGames } = await import("@/lib/db/profile-games")
+const { deleteProfileGamesNotSyncedSince, upsertProfileGames } = await import(
+  "@/lib/db/profile-games"
+)
 
 const steamid = "76561198000000001"
 
@@ -65,5 +67,27 @@ describe("library import upserts", () => {
         )
         .get(steamid)
     ).toEqual({ playtime_forever_minutes: 120, playtime_2weeks_minutes: 30 })
+  })
+
+  it("drops games missing from the latest import, with their achievements", async () => {
+    sqlite.pragma("foreign_keys = ON")
+    const kept = { appid: 10, name: "Kept", playtimeForever: 1, playtime2Weeks: 0 }
+    const removed = { appid: 20, name: "Removed", playtimeForever: 1, playtime2Weeks: 0 }
+    await upsertGames([kept, removed])
+    await upsertProfileGames(steamid, [kept, removed])
+    sqlite
+      .prepare("insert into profile_game_achievements (steamid, appid) values (?, 20)")
+      .run(steamid)
+
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    const syncedAt = await upsertProfileGames(steamid, [kept])
+    await deleteProfileGamesNotSyncedSince(steamid, syncedAt)
+
+    expect(
+      sqlite.prepare("select appid from profile_games where steamid = ?").all(steamid)
+    ).toEqual([{ appid: 10 }])
+    expect(
+      sqlite.prepare("select count(*) as n from profile_game_achievements").get()
+    ).toEqual({ n: 0 })
   })
 })

@@ -93,8 +93,8 @@ export const formatWorkerTickLog = (result: {
   failed: number
 }): string => {
   if (result.processed === 0) {
-    return "[dev:jobs] idle (no pending jobs)"
+    return "[jobs] idle (no pending jobs)"
   }
 
-  return `[dev:jobs] tick processed=${result.processed} completed=${result.completed} continued=${result.continued} failed=${result.failed}`
+  return `[jobs] tick processed=${result.processed} completed=${result.completed} continued=${result.continued} failed=${result.failed}`
 }

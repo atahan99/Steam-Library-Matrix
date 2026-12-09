@@ -1,6 +1,9 @@
 import { upsertGames } from "@/lib/db/games"
 import { upsertProfile } from "@/lib/db/profiles"
-import { upsertProfileGames } from "@/lib/db/profile-games"
+import {
+  deleteProfileGamesNotSyncedSince,
+  upsertProfileGames,
+} from "@/lib/db/profile-games"
 import { parseSteamInput } from "@/lib/steam/parse-steam-input"
 import {
   getOwnedGames,
@@ -34,7 +37,11 @@ export const importSteamLibrary = async (input: string) => {
 
   await upsertProfile(profile)
   await upsertGames(games)
-  await upsertProfileGames(steamid, games)
+  const syncedAt = await upsertProfileGames(steamid, games)
+  // Only prune after Steam returned games: an empty answer must never wipe the library.
+  if (games.length > 0) {
+    await deleteProfileGamesNotSyncedSince(steamid, syncedAt)
+  }
 
   return {
     steamid,

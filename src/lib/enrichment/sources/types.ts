@@ -10,6 +10,8 @@ export type EnrichmentBatchResult = {
   failed: number
   processed: number
   skippedLowConfidence?: number
+  /** Batch stopped early (e.g. rate limited); the worker retries the job with a growing delay. */
+  error?: string
 }
 
 export type ResolveTargetsResult = {

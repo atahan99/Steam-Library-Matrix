@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+import { z } from "zod"
+import { zodErrorResponse } from "@/lib/api/guard"
 import { runApiRoute } from "@/lib/api/with-api-route"
 import { parseSteamId } from "@/lib/steam/validate-steamid"
 import {
@@ -8,18 +10,35 @@ import {
   getBacklogItems,
   removeBacklogItem,
   updateBacklogItem,
-  type BacklogStatus,
 } from "@/lib/db/profile-backlog"
 
 type RouteContext = { params: Promise<{ steamid: string }> }
 
-const parseAppid = (value: unknown): number | null => {
-  const appid = Number(value)
-  return Number.isInteger(appid) && appid > 0 ? appid : null
-}
+// Coerced, so "730" from a query string or a JSON string still counts.
+const appidSchema = z.coerce
+  .number("Invalid appid")
+  .int("Invalid appid")
+  .positive("Invalid appid")
 
-const badRequest = (message: string) =>
-  NextResponse.json({ error: message }, { status: 400 })
+const addBodySchema = z.object({ appid: appidSchema })
+
+const patchBodySchema = z
+  .object({
+    appid: appidSchema,
+    status: z.enum(BACKLOG_STATUSES).optional(),
+    note: z
+      .string()
+      .max(2000, "Note is too long (max 2000 characters)")
+      .nullable()
+      .optional(),
+  })
+  .refine((body) => body.status !== undefined || body.note !== undefined, {
+    message: "Nothing to update",
+  })
+
+// Unreadable JSON becomes {} so it fails the schema with a 400 instead of throwing.
+const readBody = (request: Request): Promise<unknown> =>
+  request.json().then((body) => body ?? {}, () => ({}))
 
 export const GET = async (request: Request, context: RouteContext) =>
   runApiRoute(request, { tier: "default" }, async () => {
@@ -40,13 +59,10 @@ export const POST = async (request: Request, context: RouteContext) =>
     const parsed = parseSteamId(raw)
     if (!parsed.ok) return parsed.response
 
-    const body = (await request.json().catch(() => null)) as {
-      appid?: unknown
-    } | null
-    const appid = parseAppid(body?.appid)
-    if (!appid) return badRequest("Invalid appid")
+    const body = addBodySchema.safeParse(await readBody(request))
+    if (!body.success) return zodErrorResponse(body)
 
-    await addBacklogItem(parsed.steamid, appid)
+    await addBacklogItem(parsed.steamid, body.data.appid)
     return NextResponse.json({ ok: true })
   })
 
@@ -56,32 +72,9 @@ export const PATCH = async (request: Request, context: RouteContext) =>
     const parsed = parseSteamId(raw)
     if (!parsed.ok) return parsed.response
 
-    const body = (await request.json().catch(() => null)) as {
-      appid?: unknown
-      status?: unknown
-      note?: unknown
-    } | null
-    const appid = parseAppid(body?.appid)
-    if (!appid) return badRequest("Invalid appid")
-
-    const status =
-      typeof body?.status === "string" &&
-      BACKLOG_STATUSES.includes(body.status as BacklogStatus)
-        ? (body.status as BacklogStatus)
-        : undefined
-    const note =
-      body?.note === null
-        ? null
-        : typeof body?.note === "string"
-          ? body.note
-          : undefined
-
-    if (typeof note === "string" && note.length > 2000) {
-      return badRequest("Note is too long (max 2000 characters)")
-    }
-    if (status === undefined && note === undefined) {
-      return badRequest("Nothing to update")
-    }
+    const body = patchBodySchema.safeParse(await readBody(request))
+    if (!body.success) return zodErrorResponse(body)
+    const { appid, status, note } = body.data
 
     await updateBacklogItem(parsed.steamid, appid, { status, note })
     return NextResponse.json({ ok: true })
@@ -93,9 +86,11 @@ export const DELETE = async (request: Request, context: RouteContext) =>
     const parsed = parseSteamId(raw)
     if (!parsed.ok) return parsed.response
 
-    const appid = parseAppid(new URL(request.url).searchParams.get("appid"))
-    if (!appid) return badRequest("Invalid appid")
+    const appid = appidSchema.safeParse(
+      new URL(request.url).searchParams.get("appid")
+    )
+    if (!appid.success) return zodErrorResponse(appid)
 
-    await removeBacklogItem(parsed.steamid, appid)
+    await removeBacklogItem(parsed.steamid, appid.data)
     return NextResponse.json({ ok: true })
   })

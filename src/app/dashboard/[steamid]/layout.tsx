@@ -5,6 +5,8 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { fetchDashboardPayload } from "@/lib/db/dashboard"
 import { isDbConfiguredAtRuntime } from "@/lib/db/client"
 import { getErrorMessage } from "@/lib/utils/get-error-message"
+import { parseSteamId } from "@/lib/steam/validate-steamid"
+import { SteamProfileForm } from "@/components/landing/steam-profile-form"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 export const metadata: Metadata = {
@@ -18,7 +20,9 @@ export default async function DashboardLayout({
   children: React.ReactNode
   params: Promise<{ steamid: string }>
 }) {
-  const { steamid } = await params
+  const parsed = parseSteamId((await params).steamid)
+  if (!parsed.ok) notFound()
+  const { steamid } = parsed
 
   if (!(await isDbConfiguredAtRuntime())) {
     return (
@@ -37,7 +41,11 @@ export default async function DashboardLayout({
   try {
     data = await fetchDashboardPayload(steamid)
   } catch (error) {
-    const message = getErrorMessage(error)
+    console.error(`[dashboard] failed to load ${steamid}:`, error)
+    const message =
+      process.env.NODE_ENV === "production"
+        ? "Something went wrong while loading this dashboard. Check the server log for details."
+        : getErrorMessage(error)
     return (
       <main className="mx-auto flex max-w-lg flex-col gap-4 p-8">
         <Alert variant="destructive">
@@ -58,7 +66,22 @@ export default async function DashboardLayout({
   }
 
   if (!data) {
-    notFound()
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-6 p-8"
+      >
+        <div className="flex flex-col gap-3 text-center">
+          <h1 className="text-3xl font-semibold tracking-tight">Not imported yet</h1>
+          <p className="text-muted-foreground">
+            Steam profile {steamid} has no dashboard here yet. Import it below to
+            build one.
+          </p>
+        </div>
+        <SteamProfileForm />
+      </main>
+    )
   }
 
   return (

@@ -4,6 +4,7 @@ const projectRoot = import.meta.dirname
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   outputFileTracingRoot: projectRoot,
   serverExternalPackages: ["better-sqlite3"],
   turbopack: {

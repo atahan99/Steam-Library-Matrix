@@ -39,9 +39,15 @@ services:
       SLM_ACHIEVEMENTS_BATCH: "60"
       SLM_ACHIEVEMENTS_CONCURRENCY: "8"
       SLM_HLTB_BATCH: "16"
-      SLM_HLTB_CONCURRENCY: "6"
-      SLM_HLTB_STAGGER_MS: "300"
-      SLM_ENRICH_VERBOSE: "true"
+      # HowLongToBeat answers 429 above a couple of requests at a time
+      SLM_HLTB_CONCURRENCY: "2"
+      SLM_HLTB_STAGGER_MS: "1000"
+      # "true" prints one [enrich] line per game
+      SLM_ENRICH_VERBOSE: "false"
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
     # Live DB in a named volume (avoids WAL corruption on bind mounts). Seed JSON stays read-only from the repo.
     volumes:
       - matrix_db:/app/data/db

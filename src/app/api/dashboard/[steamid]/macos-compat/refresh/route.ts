@@ -6,7 +6,7 @@ import { syncMacosCompat } from "@/lib/mac/sync-macos-compat"
 type RouteContext = { params: Promise<{ steamid: string }> }
 
 export const POST = async (request: Request, context: RouteContext) =>
-  runApiRoute(request, { tier: "default" }, async () => {
+  runApiRoute(request, { tier: "expensive" }, async () => {
     const { steamid: raw } = await context.params
     const parsed = parseSteamId(raw)
     if (!parsed.ok) return parsed.response

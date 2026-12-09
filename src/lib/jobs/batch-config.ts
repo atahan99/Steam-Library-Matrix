@@ -62,10 +62,10 @@ export const getProtonDbConcurrency = (): number =>
   readEnvInt("SLM_PROTONDB_CONCURRENCY", 10)
 
 /** Max concurrent HLTB enrich calls per batch step. */
-export const getHltbConcurrency = (): number => readEnvInt("SLM_HLTB_CONCURRENCY", 6)
+export const getHltbConcurrency = (): number => readEnvInt("SLM_HLTB_CONCURRENCY", 2)
 
 /** Stagger between parallel HLTB lookups (ms). */
-export const getHltbStaggerMs = (): number => readEnvInt("SLM_HLTB_STAGGER_MS", 300)
+export const getHltbStaggerMs = (): number => readEnvInt("SLM_HLTB_STAGGER_MS", 1000)
 
 /** Dev cron poller interval in ms (`pnpm dev:jobs`). */
 export const getDevCronMs = (): number => readEnvInt("SLM_DEV_CRON_MS", 5_000)

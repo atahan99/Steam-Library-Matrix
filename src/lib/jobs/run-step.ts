@@ -76,12 +76,13 @@ export const runEnrichmentJobStep = async (input: {
   switch (input.kind) {
     case "wishlist": {
       enrichLog(`wishlist sync steamid=${input.steamid}`)
-      await syncSteamWishlist(input.steamid)
+      const wishlist = await syncSteamWishlist(input.steamid)
       enrichLog(`wishlist sync completed steamid=${input.steamid}`)
       return {
         done: true,
         payload: input.payload,
-        progress: { message: "Wishlist sync completed" },
+        progress: { message: wishlist.error ?? "Wishlist sync completed" },
+        error: wishlist.error,
       }
     }
     case "anticheat_catalog": {
@@ -93,16 +94,19 @@ export const runEnrichmentJobStep = async (input: {
           catalogResult.levvvelComplete &&
           !catalogResult.levvvelError)
       enrichLog(`anticheat_catalog sync completed steamid=${input.steamid}`)
+      const catalogError =
+        catalogResult.awacyError ?? catalogResult.levvvelError ?? "incomplete"
       return {
         done: catalogDone,
         payload: input.payload,
         progress: {
           message: catalogDone
             ? "Anti-cheat catalog sync completed"
-            : catalogResult.levvvelError ??
+            : catalogResult.awacyError ??
+              catalogResult.levvvelError ??
               "Anti-cheat catalog sync incomplete",
         },
-        error: catalogDone ? undefined : catalogResult.levvvelError,
+        error: catalogDone ? undefined : catalogError,
       }
     }
     case "denuvo_catalog": {
@@ -184,6 +188,8 @@ export const runEnrichmentJobStep = async (input: {
           })),
           { scopeAppids: input.payload.scopeAppids }
         )
+        // Later steps slice by cursor, so the payload must keep this order.
+        appids = anticheatRows.map((row) => row.appid)
       }
 
       const total = anticheatRows.length

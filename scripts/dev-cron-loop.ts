@@ -21,7 +21,7 @@ const CRON_URL = "http://127.0.0.1:3000/api/cron/process-jobs"
 
 const secret = process.env.CRON_SECRET?.trim()
 if (useHttp && !secret) {
-  console.error("[dev:jobs] CRON_SECRET is required when SLM_DEV_JOBS_HTTP=true")
+  console.error("[jobs] CRON_SECRET is required when SLM_DEV_JOBS_HTTP=true")
   process.exit(1)
 }
 
@@ -38,12 +38,12 @@ const pollHttp = async () => {
     })
     const body = await response.text()
     if (!response.ok) {
-      console.error(`[dev:jobs] ${response.status} ${body}`)
+      console.error(`[jobs] ${response.status} ${body}`)
       return
     }
-    console.log(`[dev:jobs] ${response.status} ${body}`)
+    console.log(`[jobs] ${response.status} ${body}`)
   } catch (error) {
-    console.error("[dev:jobs] request failed", error)
+    console.error("[jobs] request failed", error)
   }
 }
 
@@ -51,7 +51,7 @@ const poll = useHttp ? () => void pollHttp() : pollInline
 
 const handleShutdown = () => {
   if (intervalId) clearInterval(intervalId)
-  console.log("[dev:jobs] stopped")
+  console.log("[jobs] stopped")
   process.exit(0)
 }
 
@@ -59,11 +59,11 @@ process.on("SIGINT", handleShutdown)
 process.on("SIGTERM", handleShutdown)
 
 void (useHttp ? Promise.resolve() : prepareWorkerOnBoot())
-  .catch((error) => console.error("[dev:jobs] worker boot cleanup failed", error))
+  .catch((error) => console.error("[jobs] worker boot cleanup failed", error))
   .then(poll)
 intervalId = setInterval(poll, DEV_CRON_MS)
 
 const mode = useHttp ? "HTTP cron" : "inline worker"
 console.log(
-  `[dev:jobs] ${mode} every ${DEV_CRON_MS / 1000}s (parallelTicks=${getWorkerMaxParallelTicks()}, verbose enrich logs on, Ctrl+C to stop)`
+  `[jobs] ${mode} every ${DEV_CRON_MS / 1000}s (parallelTicks=${getWorkerMaxParallelTicks()}, verbose enrich logs on, Ctrl+C to stop)`
 )

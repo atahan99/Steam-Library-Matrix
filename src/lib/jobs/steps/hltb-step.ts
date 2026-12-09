@@ -27,12 +27,18 @@ export const runHltbBatch = async (
       const result = await enrichSingleHowLongToBeatGame(row.appid, row.name, {
         applyDelay: concurrency <= 1,
       })
+      if (result.rateLimited) return { stop: true }
       enrichLogResult("hltb", row.appid, result)
       return result
     },
   })
 
+  if (batch.stopped) {
+    console.warn(`[hltb] rate limited (HTTP 429), pausing after ${cursor + batch.processed}/${rows.length}`)
+  }
+
   return {
+    error: batch.stopped ? "HowLongToBeat rate limit (HTTP 429)" : undefined,
     checked: batch.checked,
     updated: batch.updated,
     failed: batch.failed,

@@ -1,14 +1,15 @@
-import { sql } from "drizzle-orm"
+import { and, eq, lt, sql } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import { profileGames } from "@/lib/db/schema"
 import type { SteamOwnedGame } from "@/types/steam"
 
 const CHUNK_SIZE = 150
 
+/** Upserts the fetched library and returns the sync timestamp written to every row. */
 export const upsertProfileGames = async (
   steamid: string,
   games: SteamOwnedGame[]
-) => {
+): Promise<Date> => {
   const db = getDb()
   const now = new Date()
 
@@ -30,4 +31,17 @@ export const upsertProfileGames = async (
       },
     })
   }
+  return now
+}
+
+/** Drops games the profile no longer owns: rows the sync at `syncedAt` did not touch. */
+export const deleteProfileGamesNotSyncedSince = async (
+  steamid: string,
+  syncedAt: Date
+) => {
+  await getDb()
+    .delete(profileGames)
+    .where(
+      and(eq(profileGames.steamid, steamid), lt(profileGames.lastSyncedAt, syncedAt))
+    )
 }

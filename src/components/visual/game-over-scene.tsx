@@ -1,6 +1,7 @@
 /**
  * 404 illustration: a CRT monitor showing "404 / GG", wired to a game controller.
- * Animations live in globals.css (`.nf-*`) because the CSP blocks inline <style> tags.
+ * Animations live in globals.css (`.nf-*`) because the CSP blocks inline <style> tags;
+ * no style attributes either, so the scene never depends on style-src-attr.
  */
 export const GameOverScene = ({ className }: { className?: string }) => (
   <svg
@@ -95,10 +96,10 @@ export const GameOverScene = ({ className }: { className?: string }) => (
       <rect x="164" y="277" width="13" height="6" rx="3" fill="#4c4569" />
       <rect x="183" y="277" width="13" height="6" rx="3" fill="#4c4569" />
       {/* face buttons light up in turn */}
-      <circle className="nf-btn" style={{ animationDelay: "0s" }} cx="234" cy="268" r="6.5" fill="#a5b4fc" />
-      <circle className="nf-btn" style={{ animationDelay: "0.6s" }} cx="248" cy="281" r="6.5" fill="#e879f9" />
-      <circle className="nf-btn" style={{ animationDelay: "1.2s" }} cx="234" cy="294" r="6.5" fill="#7dd3fc" />
-      <circle className="nf-btn" style={{ animationDelay: "1.8s" }} cx="220" cy="281" r="6.5" fill="#c4b5fd" />
+      <circle className="nf-btn" cx="234" cy="268" r="6.5" fill="#a5b4fc" />
+      <circle className="nf-btn nf-btn-2" cx="248" cy="281" r="6.5" fill="#e879f9" />
+      <circle className="nf-btn nf-btn-3" cx="234" cy="294" r="6.5" fill="#7dd3fc" />
+      <circle className="nf-btn nf-btn-4" cx="220" cy="281" r="6.5" fill="#c4b5fd" />
     </g>
   </svg>
 )

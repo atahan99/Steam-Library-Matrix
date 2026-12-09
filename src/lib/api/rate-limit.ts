@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getRuntimeEnv } from "@/lib/env/runtime-env"
 
-export type RateLimitTier = "default" | "expensive"
+export type RateLimitTier = "default" | "expensive" | "read"
 
 type WindowEntry = {
   timestamps: number[]
@@ -20,6 +20,8 @@ const getLimitForTier = (tier: RateLimitTier): number => {
   if (tier === "expensive") {
     return Math.max(1, Math.min(base, EXPENSIVE_LIMIT))
   }
+  // The dashboard's own status polls: cheap local reads that must not starve behind other calls.
+  if (tier === "read") return base * 10
   return base
 }
 

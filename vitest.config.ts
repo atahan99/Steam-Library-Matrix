@@ -6,6 +6,7 @@ export default defineConfig({
     environment: "node",
     include: [
       "src/lib/**/*.test.ts",
+      "src/app/**/*.test.ts",
     ],
     exclude: [
       "**/node_modules/**",

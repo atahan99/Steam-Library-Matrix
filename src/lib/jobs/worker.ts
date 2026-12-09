@@ -8,7 +8,6 @@ import {
 import {
   enrichLogJob,
   formatWorkerTickLog,
-  isEnrichVerbose,
 } from "@/lib/jobs/enrich-logger"
 import { enqueueCoverageFollowUpIfNeeded } from "@/lib/jobs/enqueue-coverage-followup"
 import { runEnrichmentJobStep } from "@/lib/jobs/run-step"
@@ -19,6 +18,7 @@ const WORKER_ID = `worker-${process.pid}`
 const STALE_LOCK_MS = 10 * 60_000
 const FINISHED_JOB_RETENTION_MS = 7 * 24 * 60 * 60_000
 const CATALOG_RETRY_MS = 5 * 60_000
+const MAX_ERROR_STREAK = 5
 
 /** Lower number = higher priority when claiming pending jobs. */
 const JOB_KIND_PRIORITY_SQL = sql`CASE ${enrichmentJobs.kind}
@@ -177,18 +177,48 @@ const processClaimedJob = async (
       return "completed"
     }
 
+    // A step that still moved the cursor (e.g. rate limited mid-batch) restarts the streak.
+    const progressed = (step.payload.cursor ?? 0) > (job.payload.cursor ?? 0)
+    const errorStreak = step.error
+      ? (progressed ? 0 : job.payload.errorStreak ?? 0) + 1
+      : 0
+    if (errorStreak >= MAX_ERROR_STREAK) {
+      await db
+        .update(enrichmentJobs)
+        .set({
+          status: "failed",
+          payload: { ...step.payload, errorStreak },
+          progress: step.progress,
+          error: step.error ?? null,
+          finishedAt: new Date(),
+          lockedAt: null,
+          lockedBy: null,
+        })
+        .where(eq(enrichmentJobs.id, job.id))
+      enrichLogJob("fail", {
+        kind: job.kind,
+        steamid: job.steamid,
+        jobId: job.id,
+        error: step.error,
+      })
+      return "failed"
+    }
+
     await db
       .update(enrichmentJobs)
       .set({
         status: "pending",
-        payload: step.payload,
+        payload: { ...step.payload, errorStreak },
         progress: step.progress,
         error: step.error ?? null,
         // attempts count consecutive failures, not successful steps
         attempts: 0,
         lockedAt: null,
         lockedBy: null,
-        runAfter: new Date(step.error ? Date.now() + CATALOG_RETRY_MS : Date.now()),
+        // An erroring step waits 5, 10, 20, then 40 minutes; the fifth error in a row fails the job.
+        runAfter: new Date(
+          errorStreak ? Date.now() + CATALOG_RETRY_MS * 2 ** (errorStreak - 1) : Date.now()
+        ),
       })
       .where(eq(enrichmentJobs.id, job.id))
     enrichLogJob("continue", {
@@ -292,7 +322,8 @@ export const prepareWorkerOnBoot = async (): Promise<void> => {
 }
 
 export const logWorkerTickSummary = (result: WorkerTickResult): void => {
-  if (result.processed > 0 || !isEnrichVerbose()) {
+  // Idle ticks stay silent: at a 5 s poll they would be the bulk of the log.
+  if (result.processed > 0) {
     console.log(formatWorkerTickLog(result))
   }
 }

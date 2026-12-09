@@ -56,7 +56,7 @@ export const runRegisteredSourceStep = async (
     total,
     message: stats.message,
   }
-  const done = nextCursor >= total
+  const done = nextCursor >= total && !batch.error
 
   return {
     done,
@@ -73,5 +73,6 @@ export const runRegisteredSourceStep = async (
         ? `${source.label} refresh completed`
         : `${source.label} ${nextCursor}/${total}`,
     },
+    error: batch.error,
   }
 }

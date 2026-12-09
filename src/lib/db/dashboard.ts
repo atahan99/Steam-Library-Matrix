@@ -8,7 +8,6 @@ import {
 } from "@/lib/db/profile-achievements-safe"
 import { loadSteamGameJoinRowsByAppids } from "@/lib/db/load-steam-game-join-rows"
 import { loadMacosCompatByAppid } from "@/lib/db/macos-compat"
-import { ensureMacosCompatReady } from "@/lib/mac/sync-macos-compat"
 import {
   mapProfileAchievementToJoinInput,
   type SteamGameJoinRow,
@@ -20,10 +19,6 @@ import {
 } from "@/lib/anticheat/refresh-message"
 import { sanitizeWishlistSyncError } from "@/lib/steam/sync-wishlist"
 import { mapSteamGameToDashboard } from "@/lib/db/map-dashboard-game"
-import {
-  profileMetadataIsMissing,
-  syncProfileMetadata,
-} from "@/lib/steam/sync-profile-metadata"
 import {
   dataRefreshLog,
   profileGames,
@@ -47,29 +42,10 @@ export const fetchDashboardPayload = async (
   const profile = profileRows[0]
   if (!profile) return null
 
-  let steamLevel = profile.steamLevel ?? undefined
-  let accountCreatedAt = profile.accountCreatedAt?.toISOString() ?? undefined
-  let countryCode = profile.countryCode ?? undefined
-
-  if (
-    profileMetadataIsMissing({
-      steamLevel,
-      accountCreatedAt,
-      countryCode,
-    })
-  ) {
-    try {
-      const synced = await syncProfileMetadata(profile.steamid)
-      steamLevel = synced.steamLevel ?? steamLevel
-      accountCreatedAt = synced.accountCreatedAt ?? accountCreatedAt
-      countryCode = synced.countryCode ?? countryCode
-    } catch (error) {
-      console.warn(
-        `[dashboard] Steam profile metadata sync failed for ${profile.steamid}:`,
-        error
-      )
-    }
-  }
+  // Read path only: import and refresh write these (a hidden country stays empty).
+  const steamLevel = profile.steamLevel ?? undefined
+  const accountCreatedAt = profile.accountCreatedAt?.toISOString() ?? undefined
+  const countryCode = profile.countryCode ?? undefined
 
   const libraryLinks = await db
     .select()
@@ -96,8 +72,7 @@ export const fetchDashboardPayload = async (
   const joinAppids = [...new Set([...libraryAppids, ...wishlistAppids])]
   const gamesByAppid = await loadSteamGameJoinRowsByAppids(joinAppids)
 
-  // Mac compatibility (AppleGamingWiki) — populate lazily, then attach by appid.
-  void ensureMacosCompatReady()
+  // Mac compatibility (AppleGamingWiki): post-import fills it; attach by appid.
   const macosCompatByAppid = await loadMacosCompatByAppid(joinAppids)
 
   const libraryRows = libraryLinks.map((link) => ({

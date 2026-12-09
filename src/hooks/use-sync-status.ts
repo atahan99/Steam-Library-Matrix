@@ -39,6 +39,7 @@ export const useSyncStatus = (steamid: string) => {
     isComplete: false,
     isActive: false,
     activeJobCount: 0,
+    stale: false,
     sources: [],
     etaLabel: null,
     etaPending: false,
@@ -104,11 +105,17 @@ export const useSyncStatus = (steamid: string) => {
 
   useEffect(() => {
     const intervalMs = state.isActive ? POLL_ACTIVE_MS : POLL_IDLE_MS
-    const id = window.setInterval(() => {
-      void fetchStatus()
-    }, intervalMs)
+    // A hidden tab stops polling and catches up as soon as it is shown again.
+    const poll = () => {
+      if (!document.hidden) void fetchStatus()
+    }
+    const id = window.setInterval(poll, intervalMs)
+    document.addEventListener("visibilitychange", poll)
 
-    return () => window.clearInterval(id)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener("visibilitychange", poll)
+    }
   }, [fetchStatus, state.isActive])
 
   const justCompleted =

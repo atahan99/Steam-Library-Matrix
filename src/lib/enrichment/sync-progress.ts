@@ -26,6 +26,7 @@ const ENRICHMENT_JOB_KINDS = new Set([
   "wishlist",
   "anticheat_catalog",
   "denuvo_catalog",
+  "steamspy",
 ])
 
 export type SyncStatusSourceRow = {
@@ -44,6 +45,8 @@ export type SyncStatusSourceRow = {
   backgroundRemaining?: number
   /** Scope for enrichment denominators. */
   scope?: "library" | "enrich_pool"
+  /** Some of the processed data is past its refresh age. Old data still counts as processed. */
+  stale?: boolean
 }
 
 /** @deprecated Use SyncStatusSourceRow */
@@ -60,8 +63,11 @@ export type SyncProgressSnapshot = {
   processedUnits: number
   totalUnits: number
   isComplete: boolean
+  /** True only while a job is working (activeJobCount > 0). */
   isActive: boolean
   activeJobCount: number
+  /** Any source holds data past its refresh age; a refresh would update it. */
+  stale: boolean
   /** Queue empty but one or more sources still below 100%. */
   idleIncomplete?: boolean
   incompleteSourceCount?: number
@@ -139,9 +145,8 @@ export const computeSyncProgressFromSources = (input: {
 
   const allMissingDone = sources.every((source) => source.missing === 0)
   const isComplete = allMissingDone && activeEnrichmentJobs.length === 0
-  const isActive =
-    input.enrichTotal > 0 &&
-    (activeEnrichmentJobs.length > 0 || !allMissingDone)
+  // Missing or old data with an empty queue is idle, not syncing: nothing will change by itself.
+  const isActive = activeEnrichmentJobs.length > 0
   const incompleteSourceCount = sources.filter(
     (source) => source.percent < 100
   ).length
@@ -161,6 +166,7 @@ export const computeSyncProgressFromSources = (input: {
     isComplete,
     isActive,
     activeJobCount: activeEnrichmentJobs.length,
+    stale: sources.some((source) => source.stale),
     idleIncomplete,
     incompleteSourceCount,
     sources,

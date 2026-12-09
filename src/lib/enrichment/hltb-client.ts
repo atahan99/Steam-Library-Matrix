@@ -1,4 +1,6 @@
 import * as cheerio from "cheerio"
+import { withHostLimit } from "@/lib/enrichment/host-limiter"
+import { getHltbConcurrency } from "@/lib/jobs/batch-config"
 import { fetchWithTimeout } from "@/lib/utils/fetch-with-timeout"
 
 const BASE_URL = "https://howlongtobeat.com/"
@@ -97,13 +99,15 @@ const defaultHeaders = (extra?: HeadersInit): HeadersInit => ({
 const HLTB_FETCH_TIMEOUT_MS = 20_000
 
 const hltbFetch = async (url: string, init?: RequestInit) => {
-  const res = await fetchWithTimeout(
-    url,
-    {
-      ...init,
-      headers: defaultHeaders(init?.headers),
-    },
-    HLTB_FETCH_TIMEOUT_MS
+  const res = await withHostLimit("howlongtobeat.com", getHltbConcurrency(), () =>
+    fetchWithTimeout(
+      url,
+      {
+        ...init,
+        headers: defaultHeaders(init?.headers),
+      },
+      HLTB_FETCH_TIMEOUT_MS
+    )
   )
   if (!res.ok) {
     throw new Error(`HLTB HTTP ${res.status}`)

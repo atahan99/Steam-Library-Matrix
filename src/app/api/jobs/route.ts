@@ -6,6 +6,7 @@ import { parseSteamId } from "@/lib/steam/validate-steamid"
 import { zodErrorResponse } from "@/lib/api/guard"
 import { runApiRoute } from "@/lib/api/with-api-route"
 import { getEnrichmentJob } from "@/lib/jobs/enqueue"
+import { getProfile } from "@/lib/db/profiles"
 
 const bodySchema = z.object({
   steamid: z.string(),
@@ -16,7 +17,7 @@ const bodySchema = z.object({
 
 export const POST = async (request: Request) =>
   runApiRoute(request, { tier: "expensive" }, async () => {
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const parsed = bodySchema.safeParse(body)
     if (!parsed.success) {
       return zodErrorResponse(parsed)
@@ -24,6 +25,11 @@ export const POST = async (request: Request) =>
 
     const steamParsed = parseSteamId(parsed.data.steamid)
     if (!steamParsed.ok) return steamParsed.response
+
+    // enrichment_jobs.steamid is a foreign key; an unknown profile would surface as a 500
+    if (!(await getProfile(steamParsed.steamid))) {
+      return NextResponse.json({ error: "Profile not found" }, { status: 404 })
+    }
 
     const enqueued = await enqueueEnrichmentJob({
       steamid: steamParsed.steamid,

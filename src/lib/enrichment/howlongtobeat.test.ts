@@ -35,6 +35,13 @@ describe("enrichSingleHowLongToBeatGame", () => {
     expect(insertMock).not.toHaveBeenCalled()
   })
 
+  it("flags a 429 so the batch can stop, without negative-caching", async () => {
+    searchMock.mockRejectedValue(new Error("HLTB HTTP 429"))
+    const result = await enrichSingleHowLongToBeatGame(1, "Portal", { applyDelay: false })
+    expect(result.rateLimited).toBe(true)
+    expect(insertMock).not.toHaveBeenCalled()
+  })
+
   it("negative-caches a clean search with no results", async () => {
     searchMock.mockResolvedValue([])
     await enrichSingleHowLongToBeatGame(1, "Portal", { applyDelay: false })

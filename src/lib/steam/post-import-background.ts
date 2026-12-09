@@ -6,7 +6,6 @@ import {
   ensureMacosCompatCatalog,
   rematchMacosCompatEntries,
 } from "@/lib/mac/sync-macos-compat"
-import { syncSteamWishlist } from "@/lib/steam/sync-wishlist"
 
 export type PostImportAppDetailsEnqueue = {
   id: string
@@ -60,14 +59,8 @@ const parsePositiveInt = (raw: string | undefined, fallback: number): number => 
   return parsed
 }
 
-/** Slow follow-ups after library import (wishlist + global catalogs). */
+/** Slow follow-ups after library import (global catalogs). The wishlist syncs through its own job. */
 export const runPostImportBackgroundTasks = async (steamid: string) => {
-  try {
-    await syncSteamWishlist(steamid)
-  } catch (error) {
-    console.error("[post-import] wishlist sync failed", error)
-  }
-
   try {
     await bootstrapAnticheatCatalogsIfNeeded()
   } catch (error) {

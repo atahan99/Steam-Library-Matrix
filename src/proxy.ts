@@ -5,11 +5,11 @@ import {
   createCspNonce,
   CSP_NONCE_HEADER,
 } from "@/lib/security/csp"
+import { isAllowedHost } from "@/lib/security/host-allowlist"
 
 const applySecurityHeaders = (
   response: NextResponse,
-  csp: string,
-  nonce: string
+  csp: string
 ): NextResponse => {
   response.headers.set("X-Content-Type-Options", "nosniff")
   response.headers.set("X-Frame-Options", "DENY")
@@ -19,7 +19,6 @@ const applySecurityHeaders = (
     "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
   )
   response.headers.set("Content-Security-Policy", csp)
-  response.headers.set(CSP_NONCE_HEADER, nonce)
 
   if (process.env.NODE_ENV === "production") {
     response.headers.set(
@@ -32,6 +31,13 @@ const applySecurityHeaders = (
 }
 
 export function proxy(request: NextRequest) {
+  if (!isAllowedHost(request.headers.get("host"), process.env.SLM_ALLOWED_HOSTS)) {
+    return new NextResponse(
+      "Host not allowed. Add this hostname to SLM_ALLOWED_HOSTS.",
+      { status: 403 }
+    )
+  }
+
   const nonce = createCspNonce()
   const isDev = process.env.NODE_ENV === "development"
   const csp = buildContentSecurityPolicy(nonce, { isDev })
@@ -44,7 +50,7 @@ export function proxy(request: NextRequest) {
     request: { headers: requestHeaders },
   })
 
-  return applySecurityHeaders(response, csp, nonce)
+  return applySecurityHeaders(response, csp)
 }
 
 export const config = {

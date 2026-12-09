@@ -5,9 +5,13 @@ export type ConcurrentBatchResult = {
   processed: number
   skipped?: number
   skippedLowConfidence?: number
+  /** True when an item asked to stop; `processed` then ends just before that item. */
+  stopped?: boolean
 }
 
 export type ConcurrentBatchItemResult = {
+  /** Stop the batch here (e.g. the host is rate limiting); this item is retried next step. */
+  stop?: boolean
   checked?: number
   updated?: number
   failed?: number
@@ -35,6 +39,10 @@ export const runConcurrentBatch = async <T>(input: {
   let skipped = 0
   let skippedLowConfidence = 0
   let nextIndex = 0
+  let stopIndex: number | null = null
+  const stopAt = (index: number) => {
+    stopIndex = Math.min(stopIndex ?? index, index)
+  }
 
   const takeNext = (): { item: T; index: number } | null => {
     if (nextIndex >= batch.length) return null
@@ -55,16 +63,25 @@ export const runConcurrentBatch = async <T>(input: {
   }
 
   const worker = async () => {
-    while (Date.now() < input.deadlineMs) {
+    while (stopIndex === null && Date.now() < input.deadlineMs) {
       const next = takeNext()
       if (!next) break
 
       if (input.staggerMs && input.staggerMs > 0 && next.index > 0) {
         await new Promise((resolve) => setTimeout(resolve, input.staggerMs))
         if (Date.now() >= input.deadlineMs) break
+        if (stopIndex !== null) {
+          stopAt(next.index)
+          break
+        }
       }
 
-      merge(await input.runOne(next.item, next.index))
+      const result = await input.runOne(next.item, next.index)
+      if (result.stop) {
+        stopAt(next.index)
+        break
+      }
+      merge(result)
     }
   }
 
@@ -74,7 +91,9 @@ export const runConcurrentBatch = async <T>(input: {
     checked,
     updated,
     failed,
-    processed,
+    // Items finished after the stop point run again next step, so the cursor ends before it.
+    processed: stopIndex ?? processed,
+    stopped: stopIndex !== null ? true : undefined,
     skipped: skipped > 0 ? skipped : undefined,
     skippedLowConfidence:
       skippedLowConfidence > 0 ? skippedLowConfidence : undefined,

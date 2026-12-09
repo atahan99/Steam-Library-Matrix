@@ -1,3 +1,4 @@
+import { buildCountSource } from "@/lib/enrichment/build-dashboard-sync-status"
 import { describe, expect, it } from "vitest"
 import type { EnrichmentCoverage } from "@/lib/enrichment/coverage-for-appids"
 import {
@@ -54,7 +55,9 @@ describe("computeSyncProgress", () => {
     expect(result.processedUnits).toBe(15)
     expect(result.totalUnits).toBe(40)
     expect(result.percent).toBe(38)
-    expect(result.isActive).toBe(true)
+    // nothing queued: incomplete, but not "syncing"
+    expect(result.isActive).toBe(false)
+    expect(result.idleIncomplete).toBe(true)
     expect(result.isComplete).toBe(false)
   })
 
@@ -181,5 +184,48 @@ describe("computeSyncProgressFromSources with running jobs", () => {
     })
     expect(result.percent).toBe(99)
     expect(result.isComplete).toBe(false)
+  })
+})
+
+describe("stale data", () => {
+  it("counts month-old data as processed and idle, flagged stale", () => {
+    // Seen live: 838 achievement rows, all past their TTL, nothing queued.
+    const result = computeSyncProgressFromSources({
+      sources: [
+        buildCountSource("steam_library", "Steam library", 838, 838, 838),
+        buildCountSource("steam_achievements", "Steam achievements", 838, 838, 600, true),
+        buildCountSource("steamspy", "SteamSpy", 838, 838, 700, true),
+      ],
+      enrichTotal: 838,
+      activeJobs: [],
+    })
+
+    expect(result.percent).toBe(100)
+    expect(result.isComplete).toBe(true)
+    expect(result.isActive).toBe(false)
+    expect(result.activeJobCount).toBe(0)
+    expect(result.idleIncomplete).toBe(false)
+    expect(result.stale).toBe(true)
+    expect(result.sources.map((s) => [s.key, s.percent, s.stale])).toEqual([
+      ["steam_library", 100, false],
+      ["steam_achievements", 100, true],
+      ["steamspy", 100, true],
+    ])
+  })
+
+  it("is active only while a job works, including a SteamSpy job", () => {
+    const sources = [buildCountSource("steamspy", "SteamSpy", 10, 4, 4)]
+    const idle = computeSyncProgressFromSources({ sources, enrichTotal: 10, activeJobs: [] })
+    expect(idle.isActive).toBe(false)
+    expect(idle.stale).toBe(false)
+    expect(idle.percent).toBe(40)
+
+    const working = computeSyncProgressFromSources({
+      sources,
+      enrichTotal: 10,
+      activeJobs: [{ kind: "steamspy", status: "running" }],
+    })
+    expect(working.isActive).toBe(true)
+    expect(working.activeJobCount).toBe(1)
   })
 })

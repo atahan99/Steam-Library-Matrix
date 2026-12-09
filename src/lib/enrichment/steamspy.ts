@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
 import { steamspyEntries } from "@/lib/db/schema"
 import { STEAMSPY_TTL_HOURS } from "@/lib/enrichment/enrichment-ttl"
+import { withHostLimit } from "@/lib/enrichment/host-limiter"
 import { isCacheFresh } from "@/lib/utils/cache"
 import { delay } from "@/lib/utils/delay"
 import { fetchWithTimeout } from "@/lib/utils/fetch-with-timeout"
@@ -96,8 +97,12 @@ export const enrichSingleSteamSpy = async (
     }
   }
 
-  const result = await fetchSteamSpySummary(appid)
-  await delay(STEAMSPY_DELAY_MS)
+  // The delay sits inside the slot so two profiles' jobs still add up to 1 request/s.
+  const result = await withHostLimit("steamspy.com", 1, async () => {
+    const summary = await fetchSteamSpySummary(appid)
+    await delay(STEAMSPY_DELAY_MS)
+    return summary
+  })
   if (result.status === "error") return { checked: 1, updated: 0, failed: 1, skipped: 0 }
 
   try {

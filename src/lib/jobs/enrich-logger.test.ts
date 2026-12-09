@@ -38,7 +38,7 @@ describe("enrich-logger", () => {
 
   it("formatWorkerTickLog summarizes idle and active ticks", () => {
     expect(formatWorkerTickLog({ processed: 0, completed: 0, continued: 0, failed: 0 })).toBe(
-      "[dev:jobs] idle (no pending jobs)"
+      "[jobs] idle (no pending jobs)"
     )
     expect(
       formatWorkerTickLog({ processed: 2, completed: 1, continued: 1, failed: 0 })

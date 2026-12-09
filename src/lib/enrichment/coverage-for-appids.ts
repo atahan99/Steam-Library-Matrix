@@ -20,6 +20,8 @@ export type SourceCoverage = {
   withData: number
   missing: number
   stale: number
+  /** Checked, but longer ago than the source's TTL. `stale` also counts lookups that found nothing. */
+  expired?: number
   /** Looked up and confirmed absent on HLTB (no listing / no durations). */
   confirmedAbsent?: number
 }
@@ -124,6 +126,15 @@ const classifyHltb = (game: DashboardGame): CoverageBucket | "confirmedAbsent" =
   return "stale"
 }
 
+const expiredBump = (
+  coverage: SourceCoverage,
+  lastChecked: Parameters<typeof isCacheFresh>[0],
+  ttlHours: number
+): SourceCoverage =>
+  lastChecked && !isCacheFresh(lastChecked, ttlHours)
+    ? { ...coverage, expired: (coverage.expired ?? 0) + 1 }
+    : coverage
+
 export const computeEnrichmentCoverageFromGames = (
   games: DashboardGame[]
 ): EnrichmentCoverage => {
@@ -137,6 +148,11 @@ export const computeEnrichmentCoverageFromGames = (
     appDetails = bumpBucket(appDetails, classifyAppDetails(game))
     protondb = bumpBucket(protondb, classifyProtondb(game))
     anticheat = bumpBucket(anticheat, classifyAnticheat(game))
+
+    appDetails = expiredBump(appDetails, game.steamDetails?.lastCheckedAt, APP_DETAILS_TTL_HOURS)
+    protondb = expiredBump(protondb, game.protondb?.lastCheckedAt, PROTONDB_TTL_HOURS)
+    anticheat = expiredBump(anticheat, game.antiCheat?.lastCheckedAt, ANTICHEAT_TTL_HOURS)
+    hltb = expiredBump(hltb, game.hltb?.lastCheckedAt, HLTB_TTL_HOURS)
 
     const hltbBucket = classifyHltb(game)
     if (hltbBucket === "confirmedAbsent") {

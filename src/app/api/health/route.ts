@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server"
 import { isDbConfiguredAtRuntime, getRawSqlite, prepareDbEnv } from "@/lib/db/client"
-import { checkRateLimit } from "@/lib/api/rate-limit"
 import { isSteamApiKeyConfigured } from "@/lib/steam/steam-api"
 
-export const GET = async (request: Request) => {
-  const rateLimited = checkRateLimit(request, "default")
-  if (rateLimited) return rateLimited
-
+// Not rate limited: the Compose healthcheck and uptime probes must never get a 429.
+export const GET = async () => {
   await prepareDbEnv()
 
   const steamApiKey = isSteamApiKeyConfigured() ? ("ok" as const) : ("missing" as const)
@@ -20,6 +17,9 @@ export const GET = async (request: Request) => {
     return NextResponse.json({ ok: true, db: "ok" as const, steamApiKey })
   } catch (error) {
     console.error("[api/health] database ping failed", error)
-    return NextResponse.json({ ok: true, db: "error" as const, steamApiKey })
+    return NextResponse.json(
+      { ok: false, db: "error" as const, steamApiKey },
+      { status: 503 }
+    )
   }
 }

@@ -46,4 +46,23 @@ describe("runConcurrentBatch", () => {
 
     expect(result.processed).toBeLessThan(20)
   })
+
+  it("stops at the first item that asks to and leaves it for the next step", async () => {
+    const runOne = vi.fn(async (item: number) =>
+      item === 3 ? { stop: true } : { checked: 1, updated: 1 }
+    )
+
+    const result = await runConcurrentBatch({
+      items: [1, 2, 3, 4, 5, 6],
+      cursor: 0,
+      batchSize: 6,
+      deadlineMs: Date.now() + 5_000,
+      concurrency: 1,
+      runOne,
+    })
+
+    expect(result.stopped).toBe(true)
+    expect(result.processed).toBe(2)
+    expect(runOne).toHaveBeenCalledTimes(3)
+  })
 })

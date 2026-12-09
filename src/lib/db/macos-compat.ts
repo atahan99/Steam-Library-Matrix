@@ -55,14 +55,16 @@ export const replaceMacosCompatCatalog = async (
   }
   const values = [...byKey.values()]
 
-  await db
-    .delete(macosCompatCatalog)
-    .where(ne(macosCompatCatalog.normalizedName, ""))
-
   const chunkSize = 200
-  for (let i = 0; i < values.length; i += chunkSize) {
-    await db.insert(macosCompatCatalog).values(values.slice(i, i + chunkSize))
-  }
+  db.transaction((tx) => {
+    tx.delete(macosCompatCatalog)
+      .where(ne(macosCompatCatalog.normalizedName, ""))
+      .run()
+
+    for (let i = 0; i < values.length; i += chunkSize) {
+      tx.insert(macosCompatCatalog).values(values.slice(i, i + chunkSize)).run()
+    }
+  })
 
   return { count: values.length }
 }
@@ -115,22 +117,24 @@ export const replaceMacosCompatEntries = async (
   const db = getDb()
   const now = new Date()
 
-  await db.delete(macosCompatEntries).where(ne(macosCompatEntries.appid, 0))
-
   const chunkSize = 200
-  for (let i = 0; i < entries.length; i += chunkSize) {
-    const chunk = entries.slice(i, i + chunkSize).map((entry) => ({
-      appid: entry.appid,
-      matchedName: entry.matchedName,
-      matchConfidence: entry.matchConfidence,
-      native: entry.native,
-      rosetta2: entry.rosetta2,
-      crossover: entry.crossover,
-      parallels: entry.parallels,
-      lastCheckedAt: now,
-    }))
-    await db.insert(macosCompatEntries).values(chunk)
-  }
+  db.transaction((tx) => {
+    tx.delete(macosCompatEntries).where(ne(macosCompatEntries.appid, 0)).run()
+
+    for (let i = 0; i < entries.length; i += chunkSize) {
+      const chunk = entries.slice(i, i + chunkSize).map((entry) => ({
+        appid: entry.appid,
+        matchedName: entry.matchedName,
+        matchConfidence: entry.matchConfidence,
+        native: entry.native,
+        rosetta2: entry.rosetta2,
+        crossover: entry.crossover,
+        parallels: entry.parallels,
+        lastCheckedAt: now,
+      }))
+      tx.insert(macosCompatEntries).values(chunk).run()
+    }
+  })
 }
 
 export const loadMacosCompatByAppid = async (

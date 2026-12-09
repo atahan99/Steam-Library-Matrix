@@ -227,6 +227,8 @@ export const enrichSingleHowLongToBeatGame = async (
   updated: number
   failed: number
   skippedLowConfidence: number
+  /** HLTB answered 429: the caller should stop its batch and back off. */
+  rateLimited?: true
 }> => {
   const applyDelay = options?.applyDelay ?? true
   const maybeDelay = async () => {
@@ -260,6 +262,9 @@ export const enrichSingleHowLongToBeatGame = async (
 
   if (result.status === "retryable") {
     // No row: a transient error must neither negative-cache nor clobber an existing match.
+    if (result.reason === "HLTB HTTP 429") {
+      return { checked: 1, updated: 0, failed: 1, skippedLowConfidence: 0, rateLimited: true }
+    }
     console.warn(`[hltb] transient failure appid=${appid}: ${result.reason}`)
     await maybeDelay()
     return { checked: 1, updated: 0, failed: 1, skippedLowConfidence: 0 }

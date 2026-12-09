@@ -59,7 +59,7 @@ export const GET = async (
   request: Request,
   context: { params: Promise<{ steamid: string }> }
 ) =>
-  runApiRoute(request, { tier: "default" }, async () => {
+  runApiRoute(request, { tier: "read" }, async () => {
     const dbGuard = await requireDbConfigured()
     if (dbGuard) return dbGuard
 

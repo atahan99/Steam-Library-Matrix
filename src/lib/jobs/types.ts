@@ -34,6 +34,8 @@ export type JobPayload = {
   anticheatPhase?: "catalog" | "denuvo"
   /** Coverage follow-up depth; capped in enqueue-coverage-followup. */
   followUpRound?: number
+  /** Consecutive steps that ended with an error; the worker backs off, then fails the job. */
+  errorStreak?: number
 }
 
 export type JobRecord = {
