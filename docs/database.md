@@ -20,7 +20,7 @@ SQL files in [`db/migrations/`](../db/migrations/) run in the order listed in [`
 | File | Adds |
 | --- | --- |
 | `001_sqlite_baseline.sql` | Base schema |
-| `002_seed_denuvo_provenance.sql` | Denuvo provenance columns on `anticheat_entries`, `seed_hydration_meta` |
+| `002_seed_denuvo_provenance.sql` | Denuvo provenance columns on `anticheat_entries`, and `seed_hydration_meta`, a table from an earlier version that nothing reads now |
 | `003_steam_store_throttle.sql` | `steam_store_throttle` (shared storefront rate gate) |
 | `004_profile_backlog.sql` | `profile_backlog`, `profile_backlog_goal` |
 | `005_macos_compat.sql` | `macos_compat_catalog`, `macos_compat_entries` |
@@ -38,7 +38,7 @@ The Docker entrypoint runs the same migrations on every container start.
 
 Enrichment rows (`steam_app_details`, `protondb_entries`, `howlongtobeat_entries` and so on) are keyed by appid, so profiles that own the same game share one row. Each row has `last_checked_at`, and jobs skip rows still inside the source's TTL (720 h for HLTB). Profile data such as `profile_games`, wishlists and playtime is stored per `steamid`. A typical database is tens of MB, and it grows with the number of distinct games you import.
 
-Seed data from [`data/seed/`](../data/seed/) is loaded into these tables at startup ([data/seed/README.md](../data/seed/README.md)).
+A new database is empty. Everything in these tables was fetched for the profiles imported on this install.
 
 ## Backup and restore
 

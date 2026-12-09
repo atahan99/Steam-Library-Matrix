@@ -1,6 +1,6 @@
 # Data sources and scraping
 
-The server loads data with `fetch` from public APIs, and parses HTML where a source has no API. It never runs a browser.
+The server loads data with `fetch` from public APIs, and parses HTML where a source has no API. It never runs a browser. No data ships with the app: everything is fetched for the games in imported profiles. Each source's terms, and how the app treats them, are listed in the [README](../README.md#data-sources-and-terms).
 
 ## Steam APIs
 
@@ -13,17 +13,16 @@ Steam has two APIs with different rules.
 
 Adding `key=` to a storefront URL does nothing.
 
-All storefront calls go through one rate gate stored in SQLite (`steam_store_throttle`), so the dev server, `dev:jobs` and `seed:generate` share a single request gap. The gap is `SLM_STEAM_STORE_GAP_MS` (2000 ms). A 403, or a 429 that survives retries, starts a cooldown of 30, then 60, then 120 minutes, and all storefront work waits until it ends. Web API calls are not affected.
+All storefront calls go through one rate gate stored in SQLite (`steam_store_throttle`), so the server, `dev:jobs` and CLI scripts share a single request gap. The gap is `SLM_STEAM_STORE_GAP_MS` (2000 ms). A 403, or a 429 that survives retries, starts a cooldown of 30, then 60, then 120 minutes, and all storefront work waits until it ends. Web API calls are not affected.
 
 The ban is tied to your public IP, but the cooldown is stored locally, so it stays after you switch networks. On a new IP:
 
 ```bash
-pnpm store:throttle          # show cooldown_until and consecutive_blocks
-pnpm store:reset-throttle    # clear the gate; cached data is untouched
-SLM_STEAM_STORE_GAP_MS=2500 pnpm seed:generate --verbose
+pnpm store:throttle            # show cooldown_until and consecutive_blocks
+pnpm store:throttle --reset    # clear the gate; cached data is untouched
 ```
 
-Stop the dev server and `dev:jobs` during bulk generation so only one process uses the store.
+`IStoreBrowseService/GetItems` on the Web API could replace per-app `appdetails`, but a plain API key gets HTTP 405 there, so it isn't used. Deck compatibility and store-page HTML have no keyed equivalent.
 
 ## Sources
 
@@ -32,12 +31,12 @@ Stop the dev server and `dev:jobs` during bulk generation so only one process us
 | Library, wishlist, achievements | Steam Web API and storefront | |
 | Windows, Linux, Mac flags; genres; Deck rating | Storefront `appdetails` and Deck AJAX | Drives the Library OS column |
 | ProtonDB tier | `protondb.com/api/v1/reports/summaries` | |
-| HowLongToBeat times | HLTB search API | The client reads the search path from HLTB's `_app-*.js` bundle (currently `api/search/site`) and falls back to that path if discovery fails |
-| Reviews, owners, players, tags | SteamSpy `appdetails` | About 1 request/s |
+| HowLongToBeat times | HLTB search API | The client reads the search path from HLTB's `_app-*.js` bundle (currently `api/search/site`) and falls back to that path if discovery fails. At most `SLM_HLTB_CONCURRENCY` (2) requests run at once across all jobs. |
+| Reviews, owners, players, tags | SteamSpy `appdetails` | One request at a time, 1 s apart |
 | Linux anti-cheat | AWACY `games.json` on GitHub | |
-| Kernel anti-cheat | Levvvel page under `/tech/` | Parses `table.kernel-table-grid`, with the older `wpDataTable` selector as a fallback |
+| Kernel anti-cheat | Levvvel page under `/tech/` | Off unless `SLM_ENABLE_LEVVVEL=true`, because Levvvel's terms forbid scraping. Parses `table.kernel-table-grid`, with the older `wpDataTable` selector as a fallback |
 | Denuvo | Denuvo Watch curator (`ajaxgetcuratorrecommendations`) plus store-page DRM notes | |
-| macOS (Apple Silicon, Rosetta 2, CrossOver) | AppleGamingWiki Cargo API, table `Compatibility_macOS` | Matched to your games by name |
+| macOS (Apple Silicon, Rosetta 2, CrossOver) | AppleGamingWiki `Special:CargoExport`, table `Compatibility_macOS` | The wiki refuses anonymous `api.php` Cargo queries, so the app reads the export page. Matched to your games by name |
 | Account value | SteamDB calculator | A link on Overview, never fetched ([`calculator-url.ts`](../src/lib/steamdb/calculator-url.ts)) |
 
 The Library OS icons come from `platforms.*` in app details. The Mac page uses AppleGamingWiki ratings and shows the native Mac flag next to them.
@@ -51,19 +50,9 @@ Denuvo status is a confidence level: detected, possible, unknown or confirmed ab
 | Global catalogs | `awacy_catalog`, `levvvel_kernel_catalog`, `denuvo_anti_tamper_catalog`, `macos_compat_catalog` | One copy per instance |
 | Per-game cache | `steam_app_details`, `protondb_entries`, `howlongtobeat_entries`, `steamspy_entries`, `anticheat_entries`, `macos_compat_entries`, `profile_game_achievements` | Keyed by appid (achievements by `steamid` + appid), shared across profiles |
 
-Catalogs fill themselves on a fresh database: the Docker entrypoint runs the bootstrap, [`instrumentation.ts`](../src/instrumentation.ts) runs it on server start if they are still empty, and an import triggers it in the background if needed. Refresh them from Data Status. The macOS catalog is pulled the same way, and `rematchMacosCompatEntries` matches it to your games after each import.
+Catalogs are empty on a fresh database. An import queues the `anticheat_catalog` and `denuvo_catalog` jobs, which download them before the per-game anti-cheat job runs. The Levvvel catalog stays empty unless `SLM_ENABLE_LEVVVEL=true`. The macOS catalog is downloaded after the first import if it is empty ([`post-import-background.ts`](../src/lib/steam/post-import-background.ts)), and `rematchMacosCompatEntries` matches it to your games after each import. Refresh any of them from Data Status.
 
 Jobs only target appids from imported profiles (or the Compare selection); the app never crawls the whole Steam catalog. Targets are chosen in [`resolve-enrichment-appids.ts`](../src/lib/enrichment/resolve-enrichment-appids.ts).
-
-## Bundled seed metadata
-
-[`data/seed/`](../data/seed/) ships precomputed rows, so a new install shows metadata before any scraping finishes. Startup order: migrate, load seed, bootstrap catalogs, then background jobs fill whatever is missing or stale. Files and commands are in [data/seed/README.md](../data/seed/README.md).
-
-Seed data comes from Steam, ProtonDB, HowLongToBeat, SteamSpy, AppleGamingWiki and the Denuvo Watch curator. SteamSpy rows carry reviews, owners and tags but no player count, which is only useful live. The rights stay with those sources, and the About page lists them.
-
-Generating the seed is slow because of the storefront limit: a full run over about 2,200 appids takes hours. If Steam starts a cooldown, `seed:generate` stops cleanly and keeps what it fetched; run it again later and fresh rows are skipped. Names come from the keyed `GetAppList`, with storefront `appdetails` only as a fallback.
-
-`IStoreBrowseService/GetItems` on the Web API could replace per-app `appdetails`, but a plain API key gets HTTP 405 there (it likely needs a store session token), so it isn't used. Deck compatibility and store-page HTML have no keyed equivalent.
 
 ## Job order
 
@@ -102,9 +91,9 @@ To add a registered source:
 2. Write `src/lib/enrichment/sources/<name>.ts` implementing `EnrichmentSource` (`resolveTargets` and `runBatch`).
 3. Call `registerSource(...)` in [`index.ts`](../src/lib/enrichment/sources/index.ts).
 4. Extend [`resolve-enrichment-appids.ts`](../src/lib/enrichment/resolve-enrichment-appids.ts) and the TTL constants so jobs only target missing or stale appids.
-5. Add a table and migration if needed, and seed export/hydrate only if the data should ship in the seed.
+5. Add a table and migration if needed.
 6. Add the kind to the import, Data Status and full-sync enqueue lists.
 7. Add a coverage row to the sync-status builders if Data Status should show it.
 8. Add UI only if people need to browse the data.
 
-[`sources/steamspy.ts`](../src/lib/enrichment/sources/steamspy.ts) is the smallest example: one table, a small client and about 40 lines of glue, with queueing, retries, TTL filtering and Data Status coming from the registry. PCGamingWiki was considered first, but it now blocks bulk Cargo queries, so it would need page-by-page scraping.
+[`sources/steamspy.ts`](../src/lib/enrichment/sources/steamspy.ts) is the smallest example: one table, a small client and about 40 lines of glue, with queueing, retries, TTL filtering and Data Status coming from the registry.

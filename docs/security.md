@@ -11,6 +11,12 @@ Only one route checks a secret:
 
 A non-GET/HEAD request whose `Origin` host differs from `Host` gets 403 ([`with-api-route.ts`](../src/lib/api/with-api-route.ts)). This blocks cross-site form posts from a browser. Requests with no `Origin`, such as curl or scripts, pass.
 
+## Host allowlist
+
+[`src/proxy.ts`](../src/proxy.ts) checks the `Host` header of every request before anything else runs ([`host-allowlist.ts`](../src/lib/security/host-allowlist.ts)). This guards against DNS rebinding, where a hostile page points its own domain at this server's address so that the browser treats its requests as same-origin.
+
+That attack needs a public domain name, so names that cannot be one are always served: IP addresses, `localhost`, `*.localhost`, `*.local` and single-label names such as `nas`. Any other hostname gets a 403 unless it is listed in `SLM_ALLOWED_HOSTS` ([env.md](./env.md#core)).
+
 ## Rate limiting
 
 [`rate-limit.ts`](../src/lib/api/rate-limit.ts) keeps an in-memory sliding window of one minute, with one shared bucket per tier. It ignores client IP because `X-Forwarded-For` can be spoofed and there is only one user.
@@ -18,9 +24,10 @@ A non-GET/HEAD request whose `Origin` host differs from `Host` gets 403 ([`with-
 | Tier | Limit |
 | --- | --- |
 | default | `SLM_RATE_LIMIT_PER_MIN` (60) |
-| expensive | min(10, default) |
+| expensive | min(10, default). Import, refresh, full sync, warmup, job enqueue and the Mac refresh. |
+| read | 10 times the default. The dashboard's own status polls and the game detail route, which only read SQLite. |
 
-Over the limit the API returns 429 with `Retry-After`. The counter lives in one process and is not shared with a separate `dev:jobs` process.
+Over the limit the API returns 429 with `Retry-After`. `GET /api/health` is not rate limited, so a health probe never gets a 429. The counter lives in one process and is not shared with a separate `dev:jobs` process.
 
 ## Content Security Policy
 
@@ -29,6 +36,7 @@ Over the limit the API returns 429 with `Retry-After`. The counter lives in one 
 - `script-src 'self' 'nonce-…' 'strict-dynamic'`
 - `style-src 'self' 'nonce-…'` plus two `sha256` hashes for the `<style>` tag Sonner injects without a nonce. `csp.test.ts` recomputes them from the installed Sonner, so an upgrade that changes them fails the test.
 - `style-src-attr 'unsafe-inline'` for React `style={…}` props
+- Base UI receives the nonce through its `CSPProvider` ([`nonce-provider.tsx`](../src/components/security/nonce-provider.tsx)), so the `<style>` tags its components inject carry it
 - `frame-ancestors 'none'` and `object-src 'none'`; images, fonts and `fetch` may load from `'self'` or any `https:` origin
 
 Development adds `'unsafe-eval'` to scripts for hot reload and uses `'unsafe-inline'` for styles.
@@ -67,4 +75,4 @@ The entrypoint starts as root, then runs the app as `nextjs` through `su-exec`.
 
 ## Reporting
 
-Report security issues to the maintainer privately, not in a public issue.
+Report security issues privately through GitHub's "Report a vulnerability" form, not in a public issue. [SECURITY.md](../SECURITY.md) has the details.

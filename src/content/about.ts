@@ -230,7 +230,7 @@ export const aboutDataSources: AboutDataSource[] = [
     provides: "Apple Silicon, Rosetta 2 and CrossOver ratings",
     usedIn: "Mac Support",
     fetchMethod: "AppleGamingWiki's compatibility table",
-    refreshCadence: "Included with the app; refresh from Data Status",
+    refreshCadence: "After each import; refresh from Data Status",
     matchingMethod: "Game title",
     limitations:
       "Has no Steam app IDs, so some games won't match. Untested games show as Unknown.",

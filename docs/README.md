@@ -1,6 +1,6 @@
 # Documentation
 
-Setup steps for both ways of running the app are in the [root README](../README.md): [Docker](../README.md#run-with-docker-recommended) or [local development](../README.md#run-locally-for-development).
+Setup steps for both ways of running the app are in the [root README](../README.md): [Docker](../README.md#quick-start) or [local development](../README.md#development).
 
 | Doc | What it covers |
 | --- | --- |

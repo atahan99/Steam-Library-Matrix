@@ -1,63 +1,38 @@
 # Architecture
 
-Steam Library Matrix is a self-hosted dashboard. It imports a public Steam library and
-adds data Steam does not show in one place: Proton/Linux compatibility, anti-cheat and
-Denuvo status, time to beat, Steam Deck rating, Mac and VR support, achievements, and
-SteamSpy review and tag data. You can then search, filter, sort, and compare across all
-of it.
+Steam Library Matrix is a self-hosted dashboard. It imports a public Steam library and adds data Steam does not show in one place: Linux and Steam Deck compatibility, anti-cheat and Denuvo status, completion times, Mac and VR support, achievements, and SteamSpy review and tag data.
 
-There is no hosted backend. The runtime is one Next.js process and one SQLite file.
-
-For setup and operations see [`README.md`](../README.md) and the other files in
-[`docs/`](./README.md).
+The runtime is one Next.js process and one SQLite file. There is no hosted backend and no bundled data. Setup is in the [README](../README.md), and the other files in [`docs/`](./README.md) cover operations.
 
 ## 1. Design principles
 
-- Page loads read only from local SQLite. All slow, rate-limited external fetching
-  happens in a background worker.
-- Importing a library takes one or two Steam calls. Enrichment is the slow part and runs
-  asynchronously.
-- If a third-party source is down, the affected column is empty for that game and the
-  dashboard still loads.
-- Background jobs are SQLite rows with saved cursors, so a restart resumes where it
-  stopped.
-- Cross-source matching is fuzzy, so the app stores how each match was made and how
-  confident it was.
-- A bundled seed dataset fills in popular games so a fresh install is not empty.
+- Page loads read only from local SQLite. Every slow or rate-limited request to another site happens in a background job.
+- Importing a library takes one or two Steam calls. Enrichment is the slow part and runs asynchronously.
+- If a source is down, its column is empty for the affected games and the dashboard still loads.
+- Background jobs are SQLite rows with saved cursors, so a restart resumes where it stopped.
+- Cross-source matching is fuzzy, so the app stores how each match was made and how confident it was.
+- A fresh install starts empty and fetches data only for the games in imported profiles.
 
-## 2. Tech stack
+## 2. System overview
 
-| Layer | Technologies |
-| --- | --- |
-| App framework | Next.js 16 (App Router), React 19, TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui (Base UI), Lucide icons, Recharts |
-| Database | SQLite (`better-sqlite3`), Drizzle ORM, hand-written SQL migrations in `db/migrations/` |
-| Background work | In-process enrichment worker (embedded in Docker, driven by a poller locally) |
-| External data | Steam Web API, Steam storefront, ProtonDB, HowLongToBeat, SteamSpy, AWACY, Levvvel, Denuvo curator, AppleGamingWiki |
-| Testing | Vitest (network tests isolated as `*.live.test.ts`), Playwright smoke test in CI |
-| Packaging | Node 22 + pnpm (local), Docker + Docker Compose (self-host) |
-
-## 3. System overview
-
-The web UI, the API routes, and the background worker run in the same Next.js process
-and share one SQLite database.
+The web UI, the API routes and the background worker run in the same process and share one database.
 
 ```mermaid
 flowchart TB
   User([You, in a browser])
-  subgraph App["Next.js app — one process"]
+  subgraph App["Next.js app, one process"]
     UI["Dashboard UI<br/>(tables, filters, charts)"]
     API["API routes"]
     Worker["Background job worker"]
   end
-  DB[("SQLite — matrix.db")]
+  DB[("SQLite: matrix.db")]
   subgraph Sources["External data sources"]
     Steam["Steam Web API (keyed)"]
     Store["Steam storefront (unkeyed)"]
     Proton["ProtonDB"]
     HLTB["HowLongToBeat"]
     Spy["SteamSpy"]
-    AC["AWACY / Levvvel / Denuvo"]
+    AC["AWACY / Denuvo curator / Levvvel (opt-in)"]
     AGW["AppleGamingWiki"]
   end
 
@@ -68,54 +43,26 @@ flowchart TB
   Worker -. "enrich: fetch the extra data" .-> Sources
 ```
 
-The dashboard reads straight from SQLite. Data from external sources goes through the
-worker, which controls concurrency, freshness (TTLs), and rate limiting.
+The stack is Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Base UI, Recharts, `better-sqlite3` with Drizzle ORM and hand-written SQL migrations, Vitest, and a Playwright smoke test.
 
-## 4. Data sources
+## 3. Data sources
 
 | Source | Provides | Access |
 | --- | --- | --- |
 | Steam Web API (`api.steampowered.com`) | Owned games, playtime, profile, achievements, wishlist | Official, keyed (`STEAM_API_KEY`) |
-| Steam storefront (`store.steampowered.com`) | Genres, categories, platforms, release date, Steam Deck rating, Denuvo notices | Unofficial, unkeyed, throttled per IP |
-| ProtonDB | Linux compatibility tier (platinum to borked) | Public API |
-| HowLongToBeat | Time to beat (main, extras, completionist) | Scraped (no public API) |
-| SteamSpy | Review counts, owner estimate, current players, user tags | Public API, about 1 request per second |
-| AreWeAntiCheatYet (AWACY) | Whether anti-cheat works on Linux | Community catalog |
-| Levvvel | Whether a game uses kernel-level anti-cheat | Community page (`table.kernel-table-grid`) |
-| Denuvo (curator + store pages) | Denuvo anti-tamper presence | Curator list + store-page text |
-| AppleGamingWiki | macOS: Apple Silicon (native), Rosetta 2, CrossOver ratings | Cargo API |
+| Steam storefront (`store.steampowered.com`) | Genres, categories, platforms, release date, Steam Deck rating, Denuvo notices, the Denuvo Watch curator list | Unofficial, unkeyed, throttled per IP |
+| ProtonDB | Linux compatibility tier | Public summaries endpoint |
+| HowLongToBeat | Main, extras and completionist times | The site's own search endpoint (no public API) |
+| SteamSpy | Review counts, owner estimate, current players, user tags | Public API, 1 request per second |
+| AreWeAntiCheatYet (AWACY) | Whether anti-cheat works on Linux | `games.json` on GitHub |
+| Levvvel | Whether a game uses kernel-level anti-cheat | HTML table. Off unless `SLM_ENABLE_LEVVVEL=true` |
+| AppleGamingWiki | Apple Silicon, Rosetta 2 and CrossOver ratings | `Special:CargoExport` |
 
-The two Steam hosts are different services. The Web API is keyed and has a generous
-quota. The storefront ignores keys and limits by IP, and it is where rate-limit bans come
-from. Categories, platforms, Deck rating, and Denuvo notices exist only on the
-storefront, so the app throttles those calls. Limits, cooldowns, and fetch order are in
-[`docs/scraping.md`](./scraping.md).
+The two Steam hosts are different services. The Web API is keyed and has a generous quota. The storefront ignores keys and limits by IP, and it is where rate-limit bans come from. Categories, platforms, Deck rating and Denuvo notices exist only on the storefront, so the app throttles those calls through one shared gate. Limits, cooldowns and fetch order are in [scraping.md](./scraping.md). Each source's terms are in the [README](../README.md#data-sources-and-terms).
 
-SteamSpy data feeds the Library Reviews column and game popover, the Backlog "Hidden
-gems" list, the Overview "Library rating", and the Genres page's "Community tags" mode.
+## 4. Data model
 
-## 5. Data model
-
-Each game is stored once in `steam_games`. Each source has its own table keyed by
-`appid`. Profiles link to games through library and wishlist tables. The AWACY, Levvvel,
-Denuvo, and AppleGamingWiki catalogs are fetched once globally.
-
-```mermaid
-erDiagram
-  steam_profiles ||--o{ profile_games : "owns"
-  steam_games ||--o{ profile_games : "appears in"
-  steam_profiles ||--o{ profile_wishlist : "wants"
-  steam_games ||--o{ profile_wishlist : "wished by"
-  steam_games ||--o| steam_app_details : "store info"
-  steam_games ||--o| protondb_entries : "linux tier"
-  steam_games ||--o| howlongtobeat_entries : "time to beat"
-  steam_games ||--o| steamspy_entries : "reviews + tags"
-  steam_games ||--o| anticheat_entries : "anti-cheat + denuvo"
-  steam_games ||--o| macos_compat_entries : "macOS compat"
-  steam_profiles ||--o{ profile_game_achievements : "completion"
-  steam_profiles ||--o{ profile_backlog : "backlog queue"
-  steam_profiles ||--o{ enrichment_jobs : "background work"
-```
+Each game is stored once in `steam_games`. Each source has its own table keyed by `appid`, so profiles that own the same game share one cached row. Profiles link to games through library and wishlist tables. The AWACY, Levvvel, Denuvo and AppleGamingWiki catalogs are stored once per install.
 
 | Table | Purpose |
 | --- | --- |
@@ -123,75 +70,40 @@ erDiagram
 | `steam_games` | One row per app (name, icon, store URL) |
 | `profile_games`, `profile_wishlist` | Library and wishlist links, with playtime on the library link |
 | `steam_app_details` | Storefront details: type, genres, categories, platforms, release, Deck rating |
-| `protondb_entries` | ProtonDB tier, confidence, report counts |
-| `howlongtobeat_entries` | Beat times, matched name, match confidence |
-| `steamspy_entries` | Positive/negative reviews, owners, current players, tags (migration `006_steamspy.sql`) |
+| `protondb_entries`, `howlongtobeat_entries`, `steamspy_entries` | One cached row per game and source |
 | `anticheat_entries` | AWACY status, Levvvel kernel flag, Denuvo fields |
-| `macos_compat_entries` | AppleGamingWiki ratings, name-matched per game |
-| `profile_game_achievements` | Per profile/game completion |
+| `macos_compat_entries` | AppleGamingWiki ratings, matched by name |
+| `profile_game_achievements` | Completion per profile and game |
 | `profile_backlog`, `profile_backlog_goal` | Hand-picked play queue and monthly goal |
-| `enrichment_jobs` | Background job queue (see §7) |
-| `data_refresh_log` | Per-source refresh history for the UI |
+| `enrichment_jobs` | Background job queue ([§6](#6-the-job-worker)) |
+| `data_refresh_log` | Refresh history per source, shown in Data Status |
 | `awacy_catalog`, `levvvel_kernel_catalog`, `denuvo_anti_tamper_catalog`, `macos_compat_catalog` | Global catalogs |
 | `anticheat_catalog_meta` | Catalog sync status and row counts |
-| `steam_store_throttle` | Shared storefront request budget and cooldown |
-| `seed_hydration_meta` | Which seed version has been applied (see §9) |
+| `steam_store_throttle` | Shared storefront request gap and cooldown |
 
-Deleting a profile cascades to its library, wishlist, and jobs. The schema is in
-`src/lib/db/schema/index.ts`. Setup, migrations, and backups are in
-[`docs/database.md`](./database.md).
+Deleting a profile cascades to its library, wishlist and jobs. The schema is in `src/lib/db/schema/index.ts`. Migrations and backups are in [database.md](./database.md).
 
-## 6. Core workflows
+## 5. Core workflows
 
 ### Importing a profile
 
-```mermaid
-sequenceDiagram
-  participant U as You
-  participant API as Import endpoint
-  participant SW as Steam Web API (keyed)
-  participant DB as SQLite
-  participant Q as Job queue
-
-  U->>API: paste profile URL / SteamID / vanity name
-  API->>SW: resolve name, fetch profile + owned games
-  SW-->>API: profile + full game list
-  API->>DB: save profile, games, "owns" links
-  API->>Q: enqueue enrichment jobs
-  API-->>U: redirect to /dashboard/{steamid}
-  Note over Q,DB: the worker fills in everything else over time
-```
-
-`src/lib/steam/parse-steam-input.ts` extracts a SteamID or vanity name with a regex and
-never fetches the URL you paste, so the endpoint has no SSRF surface. Import logic is in
-`src/lib/steam/import-library.ts`.
-
-### Enrichment
-
-The UI, post-import, and full sync all enqueue jobs through `POST /api/jobs`, and the
-worker drains them. There is no other enrichment path. See [§7](#7-the-job-worker).
+1. You paste a profile URL, vanity name or SteamID64. `src/lib/steam/parse-steam-input.ts` extracts the ID or vanity name with a regex and never fetches the URL you paste, so the endpoint has no SSRF surface.
+2. The import route resolves the name and fetches the profile and owned games from the Steam Web API (`src/lib/steam/import-library.ts`).
+3. It saves the profile, games and library links. Games that are no longer in the Steam answer are removed from the profile's library.
+4. It queues one job per source (`FAST_SYNC_JOB_ORDER` in `src/lib/dashboard/full-profile-sync.ts`) and redirects to `/dashboard/{steamid}`.
+5. After the response, a background task downloads the AppleGamingWiki catalog if it is empty and matches it to the library.
 
 ### Viewing and filtering
 
-For a dashboard request the server reads the library, wishlist, and every enrichment
-table and joins them into one `DashboardGame[]` list. Filtering, sorting, search, and
-pagination then run in the browser, with the current view stored in the URL.
+The dashboard layout calls `fetchDashboardWirePayload` (`src/lib/db/dashboard.ts`), which joins the library, wishlist and every enrichment table and returns a slim row per game with only the fields that tables, charts, filters and search read. Filtering, sorting, search and pagination run in the browser, with the current view stored in the URL.
 
-The server side is `fetchDashboardPayload` in `src/lib/db/dashboard.ts`, the join query
-in `src/lib/db/load-steam-game-join-rows.ts`, and row mapping in
-`src/lib/db/map-dashboard-game.ts`. Dashboard pages: Overview, Library, Achievements,
-ProtonDB, HowLongToBeat, Anti-cheat, Mac, VR, Genres, Compare, Random Picker / Backlog,
-Data Status, and About.
+Fields that only the game dialog shows are loaded when the dialog opens, from `GET /api/dashboard/{steamid}/game/{appid}`. The split keeps the page payload for a 1,000-game library near 1 MB of JSON.
 
-The landing page (`src/app/page.tsx`) shows columns of game covers at the edges, picked
-at random with no repeats. Dashboard pages use a plain background. The 404 page
-(`src/app/not-found.tsx`) is an animated SVG scene.
+Nothing on this path makes a network request to another site. While jobs run, the header polls `sync-status` for progress, which is computed from processed and total units so it never moves backwards.
 
-## 7. The job worker
+## 6. The job worker
 
-Enrichment means thousands of slow, rate-limited HTTP calls. They cannot run inside a web
-request, cannot all run at once, and must survive a restart. The worker is a durable queue
-stored in SQLite.
+Enrichment means thousands of slow, rate-limited HTTP calls. They cannot run inside a web request, cannot all run at once, and must survive a restart. The worker is a durable queue stored in SQLite.
 
 ### Job kinds
 
@@ -204,314 +116,123 @@ The worker claims lower priority numbers first.
 | 2 | `achievements` | |
 | 3 | `anticheat` | Per-game anti-cheat and Denuvo matching |
 | 4 | `protondb`, `app_details` | |
-| 5 | `hltb` | Slow and fragile |
-| 6 | `steamspy` | About 1 request per second |
+| 5 | `hltb` | Two requests at a time |
+| 6 | `steamspy` | One request per second |
 
-`app_details`, `protondb`, `achievements`, `hltb`, and `steamspy` are registered sources
-(`src/lib/enrichment/sources/`) and share one per-appid loop in `run-registered-step.ts`.
-`wishlist`, `anticheat_catalog`, `denuvo_catalog`, and `anticheat` are bespoke steps in
-`src/lib/jobs/run-step.ts`. How to add a source is in
-[`docs/scraping.md`](./scraping.md#add-a-source-enrichmentsource-registry).
+`app_details`, `protondb`, `achievements`, `hltb` and `steamspy` are registered sources (`src/lib/enrichment/sources/`) and share one per-appid loop in `run-registered-step.ts`. `wishlist`, `anticheat_catalog`, `denuvo_catalog` and `anticheat` are bespoke steps in `src/lib/jobs/run-step.ts`. Adding a source is described in [scraping.md](./scraping.md#add-a-source-enrichmentsource-registry).
 
-A job row has a `payload` (target appids, `cursor`, accumulated `stats`, flags such as
-`force`, `missingOnly`, `anticheatPhase`, `followUpRound`) and a `progress` snapshot that
-the UI polls.
+A job row has a `payload` (target appids, `cursor`, accumulated `stats`, flags such as `force`, `missingOnly`, `anticheatPhase`, `followUpRound`) and a `progress` snapshot that the UI polls.
 
 ### Lifecycle
 
-```mermaid
-flowchart TB
-  E["enqueue(steamid, kind)"] --> Dedup{"already pending/running<br/>for this steamid+kind?"}
-  Dedup -- yes --> Reuse["return existing job"]
-  Dedup -- no --> Insert["insert pending job"]
+Enqueue (`src/lib/jobs/enqueue.ts`) inserts a pending job and returns the existing one if `(steamid, kind)` already has a `pending` or `running` job. The partial unique index `enrichment_jobs_one_active_per_kind` enforces this under a race, so pressing Refresh repeatedly creates no duplicates.
 
-  Timer["Timer tick"] --> Cap{"in-flight ticks<br/>< parallel cap?"}
-  Cap -- no --> Skip["skip this tick"]
-  Cap -- yes --> Claim["claim jobs:<br/>one per kind, priority order"]
-  Claim --> Step["run ONE step per job,<br/>in parallel, under a time budget"]
-  Step --> R{"step result"}
-  R -- done --> Done["mark completed -> coverage follow-up"]
-  R -- "not done" --> Cont["save cursor, attempts = 0,<br/>pending (5 min later if the step reported an error)"]
-  R -- "store cooldown" --> Cool["pending at cooldownUntil,<br/>no attempt counted"]
-  R -- threw --> Err{"3rd consecutive failure?"}
-  Err -- no --> Retry["pending, runAfter = now + 60s"]
-  Err -- yes --> Fail["mark failed"]
-```
+Scheduling (`src/lib/jobs/worker-tick-scheduler.ts`) starts a tick without waiting for it and caps concurrent ticks at `SLM_WORKER_PARALLEL_TICKS`. In Docker, `src/instrumentation.ts` runs ticks on an interval when `SLM_EMBED_JOB_WORKER=true`. Locally, `scripts/dev-cron-loop.ts` drives them.
 
-Enqueue (`src/lib/jobs/enqueue.ts`) returns any existing `pending` or `running` job with
-the same `(steamid, kind)`, so pressing Refresh repeatedly does not create duplicates. The
-partial unique index `enrichment_jobs_one_active_per_kind` enforces the same rule under a
-race.
+Claiming (`src/lib/jobs/worker.ts`) runs in an `IMMEDIATE` transaction. It picks the highest-priority pending job whose `runAfter` has passed and sets it to `running` only if it is still `pending`, so two workers cannot take the same row. A tick claims at most one job per kind, so a long ProtonDB job cannot starve `app_details`.
 
-Scheduling (`src/lib/jobs/worker-tick-scheduler.ts`): `scheduleEnrichmentWorkerTick()`
-starts a tick without waiting for it and caps concurrent ticks at
-`SLM_WORKER_PARALLEL_TICKS` (default 4), so ticks can overlap during network waits. In
-Docker, `src/instrumentation.ts` runs the worker on an interval when
-`SLM_EMBED_JOB_WORKER=true`. Locally, `scripts/dev-cron-loop.ts` drives it.
+A step processes a slice of the appid list starting at `cursor`, through `runConcurrentBatch`. It stops at the batch size or at `SLM_WORKER_TICK_BUDGET_MS`, whichever comes first, and saves the new cursor and merged stats.
 
-Claiming (`src/lib/jobs/worker.ts`) runs in an `IMMEDIATE` SQLite transaction. It selects
-the highest-priority pending job whose `runAfter` has passed, then sets it to `running`
-only if its status is still `pending`, with `lockedBy`/`lockedAt` and an incremented
-`attempts`. Two workers cannot take the same row. A tick claims at most one job per kind
-(up to `SLM_WORKER_MAX_JOBS_PER_TICK`), so a long ProtonDB job cannot starve
-`app_details`.
+| Step result | What happens |
+| --- | --- |
+| Done | The job is marked `completed` and a coverage follow-up may be queued |
+| Not done, no error | Back to `pending` with the new cursor, runnable at once |
+| Not done, step reported an error | Back to `pending` and wait 5, 10, 20, then 40 minutes. The fifth error in a row fails the job. A step that still advanced the cursor resets the count. |
+| `SteamStoreCooldownError` | Back to `pending` with `runAfter` at the cooldown's end. Not counted as an attempt. |
+| Any other thrown error | Retry after 60 s. The third consecutive throw fails the job. |
+| Lock older than 10 minutes | `releaseStaleRunningJobs` resets the job to `pending` |
 
-Stepping: a step processes a slice of the appid list, starting at `cursor`, through
-`runConcurrentBatch` (`src/lib/jobs/run-concurrent-batch.ts`). That runs N workers in
-parallel, each checking the deadline before starting another item, with an optional
-stagger. A step stops at the batch size or at `SLM_WORKER_TICK_BUDGET_MS` (default 50 s),
-whichever comes first, and saves the new cursor and merged `stats`. A killed process
-resumes from the saved cursor.
+On boot, `prepareWorkerOnBoot()` releases every job a crash left `running` and deletes finished jobs older than 7 days.
 
+Coverage follow-ups (`src/lib/jobs/enqueue-coverage-followup.ts`) queue a `missingOnly` retry when a finished job had failures or left gaps. They stop after 3 rounds so appids that always fail do not requeue forever. `denuvo_catalog` re-queues itself while the catalog is incomplete.
 
-Outcomes:
+A game counts as done for a source once it has been checked, even when the answer is empty: a delisted store page, a Deck rating of `unknown`, a game without achievements, an HLTB title with no times, or an app SteamSpy does not know. These answers are stored with a timestamp and expire like any other row. Only transient errors such as rate limits and timeouts are retried.
 
-- Done: the job is marked `completed` and a coverage follow-up runs.
-- Not done: back to `pending` with the new cursor and `attempts` reset to 0. If the step
-  reported an error, the error is kept on the row and the next run waits 5 minutes.
-- `SteamStoreCooldownError`: back to `pending` with `runAfter` set to the cooldown's end.
-  This does not count as an attempt.
-- Any other thrown error: retry after 60 s. The third consecutive failure marks the job
-  `failed`.
-- Stale lock: `releaseStaleRunningJobs` resets any `running` job locked more than 10
-  minutes ago.
+The `anticheat` job has two phases. `catalog` matches every game against the in-memory catalogs with no per-game network calls. The same job then resets its cursor and switches to `denuvo`, the throttled store-page pass.
 
-On boot, `prepareWorkerOnBoot()` releases every job left `running` by a crash and deletes
-finished jobs older than 7 days. It runs from `src/instrumentation.ts` (embedded worker),
-from `scripts/dev-cron-loop.ts`, and once per process in `/api/cron/process-jobs` when the
-worker is not embedded.
+## 7. Matching logic
 
-Coverage follow-ups (`src/lib/jobs/enqueue-coverage-followup.ts`) apply to `app_details`,
-`protondb`, `hltb`, and `anticheat`. If a finished job had failures, it queues a
-`missingOnly` retry. For `app_details` and `protondb` it also queues a gap-fill when
-appids are still missing. Follow-ups stop after 3 rounds so appids that always fail do
-not requeue forever. `denuvo_catalog` re-queues itself while the catalog is incomplete.
+Community sources key data by game name, and names rarely line up: Steam has `ELDEN RING™`, HowLongToBeat has `Elden Ring`, a catalog may have `Elden Ring: Shadow of the Erdtree`.
 
-A game counts as done for a source once it has been checked, even when the answer is
-empty: a delisted store page (404), a Deck rating of `unknown`, a game without
-achievements (Steam 400/500), an HLTB title with no times, or an app SteamSpy does not
-know. These results are stored with a timestamp (a negative cache) and are not counted as
-failures, so the queue drains and Data Status reaches 100%. Only transient errors such as
-rate limits and timeouts are retried.
+### Anti-cheat and macOS
 
-The `anticheat` job has two phases. `phase: "catalog"` matches every game against the
-in-memory AWACY and Levvvel catalogs with no per-game network calls. When that cursor
-finishes, the same job resets its cursor and switches to `phase: "denuvo"`, the
-throttled store-page scrape.
+`src/lib/anticheat/match-from-indexes.ts` tries a Steam app ID match, then an exact normalized name, then a fuzzy match with a Levenshtein similarity of at least 0.85. The confidence is stored as `appid`, `exact-title`, `fuzzy-title` or `none`. AWACY and Levvvel are matched separately and merged.
 
-## 8. Matching logic
-
-Community sources key data by game name, and names rarely line up: Steam has
-`ELDEN RING™`, HowLongToBeat has `Elden Ring`, a catalog may have
-`Elden Ring: Shadow of the Erdtree`.
-
-`normalizeGameName` (`src/lib/utils/normalize-game-name.ts`) lowercases, strips `™®©:`,
-collapses whitespace, removes other non-alphanumerics, and trims. Every exact-name lookup
-uses this form.
+AppleGamingWiki's table has no Steam app ID, so `src/lib/mac/sync-macos-compat.ts` uses the exact normalized name and then the same 0.85 fuzzy threshold. Matching runs after each import and from the Data Status refresh, not as a worker job.
 
 ### Denuvo
 
-`src/lib/steam/denuvo/score-denuvo-status.ts` combines two signals, store-page DRM
-notices and the Denuvo curator list:
+`src/lib/steam/denuvo/score-denuvo-status.ts` combines store-page DRM notices with the Denuvo Watch curator list:
 
-```
-store says "Denuvo Anti-Tamper"               -> true,  HIGH   (store_page)
-store says Denuvo "removed"                    -> false, HIGH   (removal_confirmed)
-store checked, no Denuvo, but curator lists it -> true,  MEDIUM (curator)
-only curator lists it (store unchecked)        -> true,  MEDIUM (curator)
-neither                                        -> null,  NONE
-```
-
-`src/lib/steam/denuvo/resolve-denuvo-display-state.ts` maps stored fields to a display
-state:
-
-| Stored | Display (tooltip / badge) |
+| Evidence | Stored |
 | --- | --- |
-| true + high | Denuvo detected / Detected |
-| true + medium or low | Possible Denuvo / Possible |
-| false + high + store or removal signal | No active Denuvo confirmed / None |
-| anything else | DRM status unknown / Unknown |
+| Store page says "Denuvo Anti-Tamper" | true, high confidence |
+| Store page says Denuvo was removed | false, high confidence |
+| Only the curator lists it | true, medium confidence |
+| Neither | unknown |
 
-A `false` shows as confirmed absent only with a high-confidence store signal. Tooltips
-note that Steam does not reliably expose third-party DRM.
-
-### Anti-cheat
-
-`src/lib/anticheat/anticheat-indexes.ts` loads the catalogs into a `bySteamAppId` map, a
-`byName` map, and a flat array for fuzzy search. `src/lib/anticheat/match-from-indexes.ts`
-tries, in order:
-
-```
-1. Steam app ID match    -> confidence "appid"
-2. Exact normalized name -> confidence "exact-title"
-3. Fuzzy (Levenshtein >= 0.85 over all entries) -> "fuzzy-title"
-   else -> "none"
-```
-
-AWACY and Levvvel are matched separately and merged. A result is saved only if it has a
-real status, named anti-cheats, or a definite kernel yes/no.
+The UI shows "confirmed absent" only for a high-confidence store-page signal. A game missing from both lists is shown as unknown, because Steam does not reliably expose third-party DRM.
 
 ### HowLongToBeat
 
-HLTB has no public API. The client (`src/lib/enrichment/hltb-client.ts`) finds the search
-endpoint by reading HLTB's app JS bundle and looking for the `/api/.../init?` call
-(currently `api/search/site`, also the fallback). It gets a token from that `init` URL.
-Concurrent callers share one session fetch, and a 401/403 drops the session and retries
-once. Searches include DLC (`modifier: ""`) because Steam lists expansions as their own
-apps. Transient errors return `retryable` and are not negative-cached.
+HLTB has no public API. The client (`src/lib/enrichment/hltb-client.ts`) finds the search endpoint by reading the site's JavaScript bundle, gets a session token, and retries once with a fresh session after a 401 or 403. A response without the expected `data` array throws, so an endpoint change is retried as a transient error and is not cached as "not found".
 
-Search results often include the game's Steam app ID, which settles the match when
-present.
+The matcher (`src/lib/enrichment/hltb-match.ts`) works in two gates.
 
-```mermaid
-flowchart TB
-  Name["Steam game name"] --> Q["Build up to 5 query variants"]
-  Q --> Loop["For each query: search HLTB"]
-  Loop --> Pick["pickBestHltbHit (search-time gate)"]
-  Pick --> Found{"confident hit?"}
-  Found -- "no, try next query" --> Loop
-  Found -- yes --> Detail["Fetch HLTB detail page"]
-  Detail --> Accept["evaluateHltbDetailAcceptance (detail-time gate)"]
-  Accept --> OK{"accepted?"}
-  OK -- yes --> Save["store times + confidence + reason"]
-  OK -- no --> Neg["negative cache (don't retry forever)"]
-```
+1. Search. It tries up to five query variants: the cleaned name, the name without an edition suffix, the part before a subtitle, the base title, and the base title without a leading article. For each result list, `pickBestHltbHit` takes a hit with the same Steam app ID, then an exact normalized name, then a hit with the same base title. Otherwise it scores each hit from name similarity and token overlap. The score is multiplied by 0.4 when the numerals in the two titles differ ("Portal" and "Portal 2") and again when the hit links a different Steam app. A best score under 0.55 is a miss.
+2. Detail page. `evaluateHltbDetailAcceptance` accepts when the detail page links the same Steam app. It accepts the same title with different edition words, because old games have several Steam apps and HLTB links only one of them. It rejects a different title that links another Steam app. With no link either way, it accepts a search confidence of 0.72 or more.
 
-Query variants (`resolveHltbSearchQueries` in `src/lib/enrichment/hltb-match.ts`): the
-cleaned name, the name without an edition suffix, the part before a subtitle colon, the
-base title (edition stopwords such as *definitive*, *goty*, *remastered* removed), and the
-base title without a leading "the". The first confident hit wins.
+The stored row keeps the matched name, the confidence and how the match was made. A miss does not overwrite a row that already has times.
 
-Search-time gate (`pickBestHltbHit`):
+## 8. Decisions
 
-1. A hit with the same Steam ID: confidence 1.
-2. Exact normalized name: confidence 1.
-3. Same base title: at least 0.82.
-4. Otherwise the best score, `nameSimilarity·0.65 + tokenOverlap·0.35` plus 0.15 when
-   base titles match. The score is multiplied by 0.75 when overlap and similarity are both
-   weak and by 0.4 when the hit links a different Steam ID. A subtitle rule raises the
-   score to 0.72 when the hit's title before a colon or dash equals the Steam name and
-   that name has more than one word or contains a digit ("WRC 7" matches
-   "WRC 7: World Rally Championship"; "Doom" alone does not). Ties go to the hit with
-   more community data. The minimum is 0.55 (`HLTB_MIN_CONFIDENCE`).
+### SQLite in one file
 
-Detail-time gate (`evaluateHltbDetailAcceptance`), checked in order:
+The app serves one household from one machine. A single file needs no database service and is backed up by copying it. WAL mode covers one writer and many readers. The cost is that everything runs on one machine, and concurrent writers need the `IMMEDIATE` job claims and the shared throttle row.
 
-| Evidence | Result |
-| --- | --- |
-| Detail page's Steam ID equals the appid | accept, confidence 1 (`steam_id`) |
-| Edition variant (same base, extra words are all stopwords) | accept (`edition_variant`) |
-| Same base title and search confidence ≥ 0.62 | accept (`base_title`) |
-| Detail page links a different Steam ID | reject |
-| Search confidence ≥ 0.72 | accept (`search_confidence`) |
-| Otherwise | reject |
+### A job queue in SQLite, not Redis
 
-Rejections are negative-cached so the worker does not retry them.
+The queue is a table with a partial unique index, so it adds no service and Data Status can read it directly. Throughput is tied to one process, which is enough when Steam's storefront limit is the real bottleneck. `/api/cron/process-jobs` lets an outside scheduler drive ticks if the embedded worker is off.
 
-### macOS (AppleGamingWiki)
+### No bundled data
 
-AppleGamingWiki's Cargo table has no Steam app ID, so matching uses the name only. Each
-library game tries an exact normalized-name hit (`exact-title`), then a fuzzy match
-(`fuzzy-title`) (`src/lib/mac/sync-macos-compat.ts`). The `native`, `rosetta_2`,
-`crossover`, and `parallels` fields map to `perfect`, `runs`, `menu`, `unplayable`, `na`,
-or `unknown`. Matching runs after import and after seed hydration, not as a worker job.
+An earlier version shipped pre-fetched data for popular games so a new install looked full at once. That redistributed data whose terms do not allow it, so it was removed. A first sync now starts from zero and takes about an hour for 1,000 games.
 
-## 9. The seed system
+### Network-free page loads
 
-The seed ships precomputed data for about 2,200 popular games so the dashboard is useful
-before the worker catches up and every install does not re-scrape the same games.
+Dashboard pages and their API routes read SQLite and nothing else. A slow or failing source can delay a column but cannot slow or break a page, and all outbound traffic goes through the worker's limits.
 
-### Choosing and generating
+### A CSP nonce per request
 
-`src/lib/seed/resolve-target-appids.ts` takes the appids from `--appids-file` if given,
-otherwise merges `data/seed/top-appids.json` (Steam top sellers) and
-`profile-appids.json` (real libraries), and falls back to every appid already in the
-local DB. `pnpm seed:generate` (`scripts/generate-seed-metadata.ts`) fetches ProtonDB,
-HLTB and SteamSpy data into the local DB with throttling (`src/lib/seed/prefetch-seed-enrichment.ts`),
-then exports what the local DB knows. The seed is a snapshot of a well-enriched local
-database. The file list is in [`docs/scraping.md`](./scraping.md#bundled-seed-metadata).
+`src/proxy.ts` generates a nonce for each request and the policy uses `strict-dynamic`, so no inline script runs without it. This costs static rendering for pages and requires passing the nonce to libraries that inject styles.
 
-### Hydrating on startup
+### Docker on a LAN only
 
-```mermaid
-flowchart TB
-  Boot["app startup"] --> Gate{"shouldHydrateSeed?"}
-  Gate -- "env skip" --> Stop["do nothing"]
-  Gate -- "no prior hydration" --> Run["hydrate"]
-  Gate -- "manifest.version > stored" --> Run
-  Gate -- "same version already applied" --> Stop
-  Run --> Each["for each source, per row:<br/>insert if missing / upsert by rules"]
-  Each --> Meta["record seed_hydration_meta (version, counts)"]
-```
+The app has no login. It is packaged as one container for a home network, with a Host allowlist and an Origin check in place of accounts. Putting it on the internet is out of scope ([security.md](./security.md)).
 
-`src/lib/seed/should-hydrate-seed.ts` re-runs hydration only when the bundled
-`manifest.version` is greater than the one in `seed_hydration_meta`. Any change to seed
-content must bump `SEED_MANIFEST_VERSION` in `src/lib/seed/types.ts`, or existing
-installs ignore it. `src/lib/seed/load-seed-files.ts` validates each file with zod,
-skips missing optional files, and collects warnings instead of throwing.
-
-`src/lib/seed/upsert-rules.ts` treats the seed as a starting point:
-
-- `shouldApplySeedTimestamp` applies a seed row only if its `checkedAt` is newer than the
-  existing `lastCheckedAt`, so live data is never overwritten by older bundled data.
-- `shouldApplySeedDenuvoRow` never overwrites live Denuvo data that is newer or more
-  confident.
-- When seed Denuvo data creates or updates an anti-cheat row with no AWACY data yet,
-  hydration sets `lastCheckedAt = null` so the live AWACY pass still runs.
-
-For Docker, `scripts/build-docker-db-template.ts` runs migrate and hydrate at build time
-and saves `docker/db/matrix.db.template` into the image. On first start the entrypoint
-copies it in, so the container starts fully seeded.
-
-## 10. Running it
+## 9. Running it
 
 | | Local (development) | Docker (self-hosting) |
 | --- | --- | --- |
-| Run | `pnpm dev:all`: web server + `scripts/dev-cron-loop.ts` poller | One container, worker embedded (`SLM_EMBED_JOB_WORKER=true`) |
-| Database | `./data/matrix.db` | Named volume, seeded from the baked template |
-| Port | Next.js dev server | `3001` (reachable from the LAN) |
+| Run | `pnpm dev:all`: web server and `scripts/dev-cron-loop.ts` poller | One container, worker embedded (`SLM_EMBED_JOB_WORKER=true`) |
+| Database | `./data/matrix.db` | Named volume `matrix_db`, created empty on first start |
+| Port | 3000 | 3001 (reachable from the LAN) |
 
-Do not set `SLM_EMBED_JOB_WORKER` locally. Both setups need a Steam Web API key, and the
-imported profile must be public. Docker setup is in
-[`docs/self-hosting.md`](./self-hosting.md). Tuning variables are in
-[`docs/env.md`](./env.md).
+Do not set `SLM_EMBED_JOB_WORKER` locally. Both setups need a Steam Web API key, and the imported profile must be public. Docker details are in [self-hosting.md](./self-hosting.md), settings in [env.md](./env.md), and the security model in [security.md](./security.md).
 
-## 11. Security
-
-The app is single-user and meant for a LAN. Details are in
-[`docs/security.md`](./security.md).
-
-- `src/proxy.ts` and `src/lib/security/csp.ts` set a nonce-based CSP with
-  `strict-dynamic` (no `upgrade-insecure-requests`). Two sha256 hashes allow the style tag
-  Sonner injects. The proxy also sets `X-Frame-Options`, `X-Content-Type-Options`,
-  `Referrer-Policy`, `Permissions-Policy`, and HSTS in production.
-- `src/lib/api/with-api-route.ts` rejects cross-origin non-GET requests by comparing
-  `Origin` with `Host`, then applies rate limiting.
-- `src/lib/api/rate-limit.ts` keeps one global bucket per tier (`default`, `expensive`),
-  not per IP, because `X-Forwarded-For` can be spoofed.
-- Request bodies are validated with zod. Steam input parsing extracts only an ID or vanity
-  name.
-- `/api/cron/process-jobs` requires `CRON_SECRET`. Other API routes are open
-  (rate-limited), so keep the app on your LAN.
-- The Docker container publishes port 3001 to the LAN, drops all capabilities except the few
-  the entrypoint needs, and sets `no-new-privileges`.
-
-## 12. File map
+## 10. File map
 
 | Area | Key files |
 | --- | --- |
-| Database client / schema | `src/lib/db/client.ts`, `src/lib/db/schema/index.ts`, `db/migrations/` |
-| Dashboard read path | `src/lib/db/dashboard.ts`, `src/lib/db/load-steam-game-join-rows.ts`, `src/lib/db/map-dashboard-game.ts` |
+| Database client and schema | `src/lib/db/client.ts`, `src/lib/db/schema/index.ts`, `db/migrations/` |
+| Dashboard read path | `src/lib/db/dashboard.ts`, `src/lib/db/load-steam-game-join-rows.ts`, `src/lib/db/map-dashboard-game.ts`, `src/lib/dashboard/dashboard-wire.ts` |
 | Job worker | `src/lib/jobs/worker.ts`, `run-step.ts`, `run-concurrent-batch.ts`, `enqueue.ts`, `worker-tick-scheduler.ts`, `enqueue-coverage-followup.ts`, `batch-config.ts` |
 | Source registry | `src/lib/enrichment/sources/*` |
-| Enrichment resolution / TTL | `src/lib/enrichment/resolve-enrichment-appids.ts`, `src/lib/enrichment/enrichment-ttl.ts` |
-| Steam APIs | `src/lib/steam/steam-api.ts` (keyed), `steam-store.ts` / `steam-store-fetch.ts` / `fetch-steam-deck-compatibility.ts` (storefront) |
-| ProtonDB / HLTB / SteamSpy | `src/lib/enrichment/protondb.ts`, `hltb-client.ts`, `hltb-match.ts`, `steamspy.ts` |
-| Anti-cheat / Denuvo | `src/lib/anticheat/*`, `src/lib/steam/denuvo/*` |
-| macOS (AppleGamingWiki) | `src/lib/mac/*`, `src/lib/db/macos-compat.ts` |
+| Targets and TTLs | `src/lib/enrichment/resolve-enrichment-appids.ts`, `src/lib/enrichment/enrichment-ttl.ts` |
+| Steam APIs | `src/lib/steam/steam-api.ts` (keyed), `steam-store.ts`, `steam-store-fetch.ts`, `fetch-steam-deck-compatibility.ts` (storefront) |
+| ProtonDB, HLTB, SteamSpy | `src/lib/enrichment/protondb.ts`, `hltb-client.ts`, `hltb-match.ts`, `steamspy.ts`, `host-limiter.ts` |
+| Anti-cheat and Denuvo | `src/lib/anticheat/*`, `src/lib/steam/denuvo/*` |
+| macOS | `src/lib/mac/*`, `src/lib/db/macos-compat.ts` |
 | Backlog | `src/lib/dashboard/backlog.ts`, `src/lib/db/profile-backlog.ts` |
-| Seed system | `src/lib/seed/*`, `scripts/generate-seed-metadata.ts`, `scripts/build-docker-db-template.ts` |
-| Security / env | `src/proxy.ts`, `src/lib/security/csp.ts`, `src/lib/api/*`, `src/lib/env/runtime-env.ts` |
-| Startup / worker embed | `src/instrumentation.ts` |
-
-For planned work see the "Planned" section of [`README.md`](../README.md).
+| Security | `src/proxy.ts`, `src/lib/security/csp.ts`, `src/lib/security/host-allowlist.ts`, `src/lib/api/*` |
+| Worker start | `src/instrumentation.ts` |

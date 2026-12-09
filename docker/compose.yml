@@ -25,7 +25,7 @@ services:
     environment:
       APP_ROOT: /app
       DATABASE_URL: file:/app/data/db/matrix.db
-      # Fast enrichment defaults (match pnpm dev:all; override in docker/.env)
+      # Enrichment defaults. These win over docker/.env; edit them here to change them.
       SLM_EMBED_JOB_WORKER: "true"
       SLM_EMBED_WORKER_MS: "5000"
       SLM_WORKER_MAX_JOBS_PER_TICK: "8"
