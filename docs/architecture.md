@@ -58,7 +58,7 @@ The stack is Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shad
 | Levvvel | Whether a game uses kernel-level anti-cheat | HTML table. Off unless `SLM_ENABLE_LEVVVEL=true` |
 | AppleGamingWiki | Apple Silicon, Rosetta 2 and CrossOver ratings | `Special:CargoExport` |
 
-The two Steam hosts are different services. The Web API is keyed and has a generous quota. The storefront ignores keys and limits by IP, and it is where rate-limit bans come from. Categories, platforms, Deck rating and Denuvo notices exist only on the storefront, so the app throttles those calls through one shared gate. Limits, cooldowns and fetch order are in [scraping.md](./scraping.md). Each source's terms are in the [README](../README.md#data-sources-and-terms).
+The two Steam hosts are different services. The Web API is keyed and has a generous quota. The storefront ignores keys and limits by IP, and it is where rate-limit bans come from. Categories, platforms, Deck rating and Denuvo notices exist only on the storefront, so the app throttles those calls through one shared gate. Limits, cooldowns and fetch order are in [scraping.md](./scraping.md). Each source's terms are in the [README](data-sources.md).
 
 ## 4. Data model
 

@@ -26,19 +26,57 @@ Community data and fuzzy name matching mean some values will be missing or wrong
 
 | Landing | Overview |
 | :---: | :---: |
-| ![Landing page with the import form, source orbit and scrolling game covers](docs/images/landing.png) | ![Dashboard overview with playtime, completion and top-played charts](docs/images/overview.png) |
+| ![Landing page with the import form, source orbit and scrolling game covers](docs/images/landing.png) | ![Dashboard overview with playtime, completion and most-played lists](docs/images/overview.png) |
 
-| Library | Backlog |
+| Library | Game card |
 | :---: | :---: |
-| ![Library table with OS icons, playtime and Steam review scores](docs/images/library.png) | ![Backlog page with quick wins, almost there, hidden gems and gathering dust lists](docs/images/backlog.png) |
+| ![Library table with OS icons, playtime and Steam review scores](docs/images/library.png) | ![Game card with ProtonDB tier, Steam Deck status, completion times, reviews and tags](docs/images/game-card.png) |
 
-| ProtonDB | HowLongToBeat |
+| Backlog | ProtonDB |
 | :---: | :---: |
-| ![ProtonDB page with tier distribution, filters and compatibility table](docs/images/protondb.png) | ![HowLongToBeat page with completion times, match confidence and missing-data states](docs/images/howlongtobeat.png) |
+| ![Backlog page with quick wins, almost there, hidden gems and gathering dust lists](docs/images/backlog.png) | ![ProtonDB page with tier distribution, filters and compatibility table](docs/images/protondb.png) |
+
+| HowLongToBeat | Anti-Cheat |
+| :---: | :---: |
+| ![HowLongToBeat page with completion times, match confidence and missing-data states](docs/images/howlongtobeat.png) | ![Anti-Cheat page with Linux status bars and the anti-cheat table](docs/images/anticheat.png) |
 
 | Mac Support | Page not found |
 | :---: | :---: |
 | ![Mac Support page with Apple Silicon, Rosetta 2 and CrossOver ratings](docs/images/mac.png) | ![The 404 page with a game-over illustration](docs/images/not-found.png) |
+
+## Tech stack
+
+| Layer | What it uses |
+| --- | --- |
+| App | Next.js 16 (App Router) and React 19, in TypeScript |
+| UI | Tailwind CSS 4, shadcn/ui components on Base UI, lucide icons |
+| Data | SQLite in WAL mode through better-sqlite3, with Drizzle for queries and plain SQL migrations |
+| Background work | A job queue stored in SQLite, run by a worker inside the Next.js process |
+| Validation | Zod for request input |
+| Tests | Vitest for unit tests, Playwright for a browser smoke test |
+| Packaging | Docker image on Node 22 Alpine, built for amd64 and arm64 and published to GHCR |
+| CI | GitHub Actions: type check, lint, unit tests, migration check, dependency audit, build, smoke test |
+
+## How it works
+
+```mermaid
+flowchart LR
+  U["Browser"] -->|"import or refresh"| API["API routes<br/>Host and Origin check,<br/>rate limit"]
+  API -->|"enqueue"| Q["Job queue<br/>rows in SQLite"]
+  Q -->|"claim, resume, retry"| W["In-process worker<br/>one step per source"]
+  EXT["Steam, ProtonDB,<br/>HowLongToBeat, SteamSpy,<br/>Are We Anti-Cheat Yet,<br/>AppleGamingWiki"] -->|"one shared<br/>storefront throttle"| W
+  W -->|"results and<br/>'no data' rows"| DB[("SQLite<br/>library and<br/>cached results")]
+  API -->|"save library"| DB
+  DB -->|"read only"| UI["Dashboard pages<br/>and Data Status"]
+```
+
+- Dashboard pages read only from SQLite. Every slow or rate-limited request runs in a background job, so a page load never waits on another site.
+- Jobs are rows in SQLite. A partial unique index allows one active job per profile and source, workers claim jobs in an `IMMEDIATE` transaction, and each step saves a cursor. A 1,000-game sync survives a restart.
+- All storefront requests share one throttle row in SQLite. A cooldown pauses storefront jobs until it ends without using up their retries.
+- A confirmed "no data" answer is cached with an expiry, and network errors are retried later. The UI tells the two apart.
+- Community sites key games by name. The HowLongToBeat matcher accepts a result that carries the same Steam app ID, otherwise scores name variants, penalizes a different number in the title, and stores the confidence with each match.
+
+[docs/architecture.md](docs/architecture.md) has the details and the reasons behind the main decisions.
 
 ## Quick start
 
@@ -100,66 +138,18 @@ The only required setting is `STEAM_API_KEY`. [docs/env.md](docs/env.md) lists e
 | Variable | When you need it |
 | --- | --- |
 | `SLM_ALLOWED_HOSTS` | You open the app under a real domain name, for example behind a reverse proxy. IP addresses, `localhost`, `*.local` names and single-word hostnames such as `nas` work without it. |
-| `SLM_ENABLE_LEVVVEL` | You want the kernel anti-cheat column. It is off by default (see [Data sources and terms](#data-sources-and-terms)). |
+| `SLM_ENABLE_LEVVVEL` | You want the kernel anti-cheat column. It is off by default; [docs/data-sources.md](docs/data-sources.md) says why. |
 | `APP_URL` | You share links to the app and want their preview images to resolve. Set it to the address people open. |
 
 Other devices on your network can reach the app at `http://<this-machine>:3001`. The app has no login, so keep the port off the internet. [docs/self-hosting.md](docs/self-hosting.md) covers LAN access, reverse proxies, upgrades and backups.
 
-## How it works
-
-```mermaid
-flowchart LR
-  U["Browser"] -->|"import or refresh"| API["API routes<br/>Host and Origin check,<br/>rate limit"]
-  API -->|"enqueue"| Q["Job queue<br/>rows in SQLite"]
-  Q -->|"claim, resume, retry"| W["In-process worker<br/>one step per source"]
-  EXT["Steam, ProtonDB,<br/>HowLongToBeat, SteamSpy,<br/>Are We Anti-Cheat Yet,<br/>AppleGamingWiki"] -->|"one shared<br/>storefront throttle"| W
-  W -->|"results and<br/>'no data' rows"| DB[("SQLite<br/>library and<br/>cached results")]
-  API -->|"save library"| DB
-  DB -->|"read only"| UI["Dashboard pages<br/>and Data Status"]
-```
-
-- Dashboard pages read only from SQLite. Every slow or rate-limited request runs in a background job, so a page load never waits on another site.
-- Jobs are rows in SQLite. A partial unique index allows one active job per profile and source, workers claim jobs in an `IMMEDIATE` transaction, and each step saves a cursor. A 1,000-game sync survives a restart.
-- All storefront requests share one throttle row in SQLite. A cooldown pauses storefront jobs until it ends without using up their retries.
-- A confirmed "no data" answer is cached with an expiry, and network errors are retried later. The UI tells the two apart.
-- Community sites key games by name. The HowLongToBeat matcher accepts a result that carries the same Steam app ID, otherwise scores name variants, penalizes a different number in the title, and stores the confidence with each match.
-
-[docs/architecture.md](docs/architecture.md) has the details and the reasons behind the main decisions.
-
-## Tech stack
-
-| Layer | What it uses |
-| --- | --- |
-| App | Next.js 16 (App Router) and React 19, in TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui components on Base UI, lucide icons |
-| Data | SQLite in WAL mode through better-sqlite3, with Drizzle for queries and plain SQL migrations |
-| Background work | A job queue stored in SQLite, run by a worker inside the Next.js process |
-| Validation | Zod for request input |
-| Tests | Vitest for unit tests, Playwright for a browser smoke test |
-| Packaging | Docker image on Node 22 Alpine, built for amd64 and arm64 and published to GHCR |
-| CI | GitHub Actions: type check, lint, unit tests, migration check, dependency audit, build, smoke test |
-
 ## Data sources and terms
 
-The [MIT licence](LICENSE) covers the code in this repository. It does not cover the data the app fetches. No third-party data is bundled with the code or the Docker image. Each install fetches data for the games in the profiles you import, from the sources below, and stores it in your local SQLite file.
+The [MIT licence](LICENSE) covers the code. It does not cover the data the app fetches, and no third-party data ships with the code or the Docker image.
 
-| Source | Used for | Terms | How the app treats it |
-| --- | --- | --- | --- |
-| [Steam Web API](https://steamcommunity.com/dev) | Library, playtime, profile, achievements, wishlist | [Steam Web API Terms of Use](https://steamcommunity.com/dev/apiterms), limited to 100,000 calls per day per key | Uses your own key. Results stay in your database. |
-| Steam storefront (`store.steampowered.com`) | Genres, platforms, release date, Steam Deck rating, Denuvo notices, the Denuvo Watch curator list | Unofficial endpoints with no published API terms | One request every 2 seconds across the whole app, with a cooldown of 30 minutes or more after a 403 or repeated 429. |
-| [ProtonDB](https://www.protondb.com) | Linux compatibility tier | Data under the [ODbL](https://opendatacommons.org/licenses/odbl/) | One summary request per game, cached for 7 days. |
-| [Are We Anti-Cheat Yet](https://areweanticheatyet.com) | Anti-cheat status on Linux | MIT | Reads `games.json` from the project's GitHub repository. |
-| [AppleGamingWiki](https://www.applegamingwiki.com) | Apple Silicon, Rosetta 2 and CrossOver ratings | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) | Reads the compatibility table from the wiki's `Special:CargoExport` page. Credited on the About page. |
-| [SteamSpy](https://steamspy.com) | Review counts, owner estimates, current players, tags | No stated licence. The API asks for at most 1 request per second. | One request per second, cached for 7 days. |
-| [HowLongToBeat](https://howlongtobeat.com) | Completion times | No public API. Its terms were not reviewed for this project. | At most 2 requests at a time, started 1 second apart, cached for 30 days. |
-| [Levvvel](https://levvvel.com) | Kernel-level anti-cheat list | Its terms forbid scraping | Off by default. Fetched only when you set `SLM_ENABLE_LEVVVEL=true`. Without it the column reads "Not checked". |
-| [SteamDB](https://steamdb.info) | Account value | | A link on the Overview page. Nothing is fetched. |
+Each install fetches data for the games in the profiles you import and keeps it in your local SQLite file. The sources are the Steam Web API and storefront, ProtonDB, Are We Anti-Cheat Yet, AppleGamingWiki, SteamSpy and HowLongToBeat. Levvvel's kernel anti-cheat list is off unless you enable it, because its terms forbid scraping.
 
-What is stored locally: the public profile fields Steam returns for each imported profile (name, avatar URL, level, country), its library with playtime, achievements and wishlist, your backlog queue, and one cached row per game and source. The app sends no analytics. The server contacts only the sources above, and your browser loads game images and avatars from Steam's CDN.
-
-Steam Library Matrix is an independent project. It is not affiliated with Valve or with any of the sources listed here, and the rights to their data stay with them.
-
-If you run one of these sources and want the app to stop using it or to use it differently, open a [GitHub issue](https://github.com/atahan99/Steam-Library-Matrix/issues).
+[docs/data-sources.md](docs/data-sources.md) lists each source with its terms, how the app treats it, what is stored locally, and how a source owner can ask for a change. Steam Library Matrix is an independent project and is not affiliated with Valve or any of these sources.
 
 ## Development
 
@@ -203,10 +193,11 @@ Never commit `.env`, `docker/.env` or any `.db` file.
 | [docs/self-hosting.md](docs/self-hosting.md) | Running the Docker image, LAN access, upgrades |
 | [docs/env.md](docs/env.md) | Every environment variable and its default |
 | [docs/database.md](docs/database.md) | SQLite, migrations, backups |
-| [docs/scraping.md](docs/scraping.md) | Data sources, rate limits, the job pipeline, adding a source |
+| [docs/data-sources.md](docs/data-sources.md) | Each data source, its terms, and what is stored locally |
+| [docs/scraping.md](docs/scraping.md) | Rate limits, the job pipeline, adding a source |
 | [docs/security.md](docs/security.md) | Open routes, rate limits, CSP, secrets |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
 
 ## License
 
-[MIT](LICENSE) for the code. See [Data sources and terms](#data-sources-and-terms) for the data.
+[MIT](LICENSE) for the code. The data the app fetches belongs to its sources; see [docs/data-sources.md](docs/data-sources.md).

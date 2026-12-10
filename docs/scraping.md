@@ -1,6 +1,6 @@
 # Data sources and scraping
 
-The server loads data with `fetch` from public APIs, and parses HTML where a source has no API. It never runs a browser. No data ships with the app: everything is fetched for the games in imported profiles. Each source's terms, and how the app treats them, are listed in the [README](../README.md#data-sources-and-terms).
+The server loads data with `fetch` from public APIs, and parses HTML where a source has no API. It never runs a browser. No data ships with the app: everything is fetched for the games in imported profiles. Each source's terms, and how the app treats them, are listed in [data-sources.md](data-sources.md).
 
 ## Steam APIs
 
