@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { GameOverScene } from "@/components/visual/game-over-scene"
-import { APP_NAME } from "@/lib/brand"
 
 export default function NotFound() {
   return (
@@ -13,9 +12,7 @@ export default function NotFound() {
       <GameOverScene className="relative w-full max-w-sm" />
       <div className="relative flex flex-col items-center gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
-        <p className="text-muted-foreground">
-          Game over for this link. The page doesn&apos;t exist in {APP_NAME}.
-        </p>
+        <p className="text-muted-foreground">Game over for this link.</p>
       </div>
       <Link
         href="/"

@@ -69,7 +69,7 @@ describe("library import upserts", () => {
     ).toEqual({ playtime_forever_minutes: 120, playtime_2weeks_minutes: 30 })
   })
 
-  it("drops games missing from the latest import, with their achievements", async () => {
+  it("drops games missing from the latest import, with their achievements and backlog entries", async () => {
     sqlite.pragma("foreign_keys = ON")
     const kept = { appid: 10, name: "Kept", playtimeForever: 1, playtime2Weeks: 0 }
     const removed = { appid: 20, name: "Removed", playtimeForever: 1, playtime2Weeks: 0 }
@@ -78,6 +78,9 @@ describe("library import upserts", () => {
     sqlite
       .prepare("insert into profile_game_achievements (steamid, appid) values (?, 20)")
       .run(steamid)
+    sqlite
+      .prepare("insert into profile_backlog (steamid, appid) values (?, 10), (?, 20)")
+      .run(steamid, steamid)
 
     await new Promise((resolve) => setTimeout(resolve, 5))
     const syncedAt = await upsertProfileGames(steamid, [kept])
@@ -89,5 +92,8 @@ describe("library import upserts", () => {
     expect(
       sqlite.prepare("select count(*) as n from profile_game_achievements").get()
     ).toEqual({ n: 0 })
+    expect(
+      sqlite.prepare("select appid from profile_backlog where steamid = ?").all(steamid)
+    ).toEqual([{ appid: 10 }])
   })
 })

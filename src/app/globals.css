@@ -289,18 +289,6 @@ html.dark[data-theme="cyberpunk"],
     }
   }
 
-  /* Recharts surfaces are focusable: no outline on mouse focus, a ring for keyboard focus. */
-  .recharts-wrapper:focus:not(:focus-visible),
-  .recharts-surface:focus:not(:focus-visible) {
-    outline: none;
-  }
-
-  .recharts-wrapper:focus-visible,
-  .recharts-surface:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-
   button:not(:disabled):not([disabled]),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;

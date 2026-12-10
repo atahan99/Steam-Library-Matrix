@@ -282,6 +282,9 @@ export const resetSteamAppNamesCacheForTests = (): void => {
 export const PRIVATE_LIBRARY_MESSAGE =
   "This Steam profile's game details are private or unavailable. Please make game details public in Steam privacy settings and try again."
 
+export const PARTIAL_LIBRARY_MESSAGE =
+  "Steam returned only part of this library. Nothing was changed. Try again in a minute."
+
 export const getOwnedGames = async (
   steamid: string
 ): Promise<SteamOwnedGame[]> => {
@@ -310,6 +313,11 @@ export const getOwnedGames = async (
       return []
     }
     throw new Error(PRIVATE_LIBRARY_MESSAGE)
+  }
+
+  // The import prunes games missing from this answer, so a short answer must not pass as a full one.
+  if (data.response.game_count != null && data.response.game_count !== games.length) {
+    throw new Error(PARTIAL_LIBRARY_MESSAGE)
   }
 
   return games.map((g) => ({

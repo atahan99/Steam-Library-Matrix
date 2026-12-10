@@ -12,6 +12,7 @@ vi.mock("@/lib/steam/steam-api", () => ({
   getPlayerSummary: vi.fn().mockResolvedValue({}),
   resolveVanityURL: vi.fn(),
   PRIVATE_LIBRARY_MESSAGE: "private",
+  PARTIAL_LIBRARY_MESSAGE: "partial",
 }))
 
 import {
@@ -53,6 +54,15 @@ describe("importSteamLibrary removed games", () => {
     vi.mocked(getOwnedGames).mockRejectedValue(new Error("Steam API 500"))
 
     await expect(importSteamLibrary(STEAMID)).rejects.toThrow("private")
+
+    expect(upsertProfileGames).not.toHaveBeenCalled()
+    expect(deleteProfileGamesNotSyncedSince).not.toHaveBeenCalled()
+  })
+
+  it("reports a partial answer from Steam as such and changes nothing", async () => {
+    vi.mocked(getOwnedGames).mockRejectedValue(new Error("partial"))
+
+    await expect(importSteamLibrary(STEAMID)).rejects.toThrow("partial")
 
     expect(upsertProfileGames).not.toHaveBeenCalled()
     expect(deleteProfileGamesNotSyncedSince).not.toHaveBeenCalled()

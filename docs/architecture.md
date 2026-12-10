@@ -43,7 +43,7 @@ flowchart TB
   Worker -. "enrich: fetch the extra data" .-> Sources
 ```
 
-The stack is Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Base UI, Recharts, `better-sqlite3` with Drizzle ORM and hand-written SQL migrations, Vitest, and a Playwright smoke test.
+The stack is Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Base UI, `better-sqlite3` with Drizzle ORM and hand-written SQL migrations, Vitest, and a Playwright smoke test.
 
 ## 3. Data sources
 

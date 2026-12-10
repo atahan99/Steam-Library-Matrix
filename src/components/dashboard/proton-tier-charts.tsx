@@ -9,6 +9,7 @@ import {
   type ProtonChartFilter,
 } from "@/lib/dashboard/proton-tier-chart-data"
 import { useDashboardCollection } from "@/components/dashboard/dashboard-context"
+import { RankedBarList } from "@/components/dashboard/ranked-bar-list"
 import {
   Card,
   CardContent,
@@ -18,7 +19,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import type { DashboardGame } from "@/types/dashboard"
-import { cn } from "@/lib/utils"
 
 type ProtonTierChartsProps = {
   games: DashboardGame[]
@@ -58,8 +58,6 @@ export const ProtonTierCharts = ({
     )
   }
 
-  const maxCount = Math.max(...rows.map((row) => row.count))
-
   return (
     <Card>
       <CardHeader>
@@ -70,43 +68,17 @@ export const ProtonTierCharts = ({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="flex flex-col gap-1">
-          {rows.map((row) => {
-            const isPressed = selectedTier === row.tier
-            const dimmed = selectedTier !== "all" && !isPressed
-            const share =
-              totalGames > 0 ? Math.round((row.count / totalGames) * 100) : 0
-            return (
-              <li key={row.tier}>
-                <button
-                  type="button"
-                  aria-pressed={isPressed}
-                  onClick={() => onTierSelect(isPressed ? "all" : row.tier)}
-                  className={cn(
-                    "grid w-full grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm outline-none transition-opacity hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-                    isPressed && "bg-muted/60",
-                    dimmed && "opacity-45"
-                  )}
-                >
-                  <span className="truncate">{row.label}</span>
-                  <span className="h-3 overflow-hidden rounded-sm bg-muted/60">
-                    <span
-                      className="block h-full min-w-1 rounded-sm"
-                      style={{
-                        width: `${(row.count / maxCount) * 100}%`,
-                        backgroundColor: row.fill,
-                      }}
-                    />
-                  </span>
-                  <span className="w-24 text-right tabular-nums">
-                    {row.count.toLocaleString("en-US")}
-                    <span className="text-muted-foreground"> · {share}%</span>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <RankedBarList
+          rows={rows.map((row) => ({
+            value: row.tier,
+            label: row.label,
+            count: row.count,
+            fill: row.fill,
+          }))}
+          total={totalGames}
+          selected={selectedTier}
+          onSelect={onTierSelect}
+        />
       </CardContent>
       <CardFooter className="flex-col items-start gap-1 text-sm text-muted-foreground">
         {summary ? (

@@ -6,6 +6,22 @@ It runs on your own machine as one Next.js process with one SQLite file. Nothing
 
 ![Demo: landing page, then the Overview, Library, Backlog, ProtonDB and HowLongToBeat pages of an imported library](docs/images/demo.gif)
 
+## Features
+
+- Overview: playtime, completion and most-played lists, the library's average Steam review score, and a link to the SteamDB calculator.
+- Library: every owned game with OS icons, playtime and review score, plus search, filters, sorting and CSV export.
+- Achievements: completion across the library, with near-100% and never-started filters.
+- Backlog: unplayed stats, quick wins, almost there, hidden gems and gathering dust lists, a personal queue with a monthly goal, and a random picker.
+- Genres: game counts and playtime by store genre or community tag.
+- ProtonDB: Linux and Steam Deck tiers with a clickable chart.
+- HowLongToBeat: main, extras and completionist times with match confidence.
+- Anti-Cheat: Linux status from Are We Anti-Cheat Yet, Denuvo status, and kernel anti-cheat from Levvvel if you turn that source on.
+- Mac and VR: Apple Silicon, Rosetta 2 and CrossOver ratings from AppleGamingWiki, native macOS and VR support.
+- Compare: the games several profiles have in common.
+- Global search (⌘K / Ctrl+K), eleven colour themes including a light one, an About page with sources and credits, and Data Status with progress and health per source.
+
+Community data and fuzzy name matching mean some values will be missing or wrong. Low-confidence matches are labeled. When a source changes its site, Data Status shows that source as failed with the error, and the parser needs an update.
+
 ## Screenshots
 
 | Landing | Overview |
@@ -19,6 +35,10 @@ It runs on your own machine as one Next.js process with one SQLite file. Nothing
 | ProtonDB | HowLongToBeat |
 | :---: | :---: |
 | ![ProtonDB page with tier distribution, filters and compatibility table](docs/images/protondb.png) | ![HowLongToBeat page with completion times, match confidence and missing-data states](docs/images/howlongtobeat.png) |
+
+| Mac Support | Page not found |
+| :---: | :---: |
+| ![Mac Support page with Apple Silicon, Rosetta 2 and CrossOver ratings](docs/images/mac.png) | ![The 404 page with a game-over illustration](docs/images/not-found.png) |
 
 ## Quick start
 
@@ -73,22 +93,6 @@ A fresh install starts with an empty database. The dashboard opens as soon as th
 
 A library of about 1,000 games takes roughly an hour the first time. Steam's storefront allows about 200 requests per 5 minutes per IP, and that limit sets the pace. Keep the app running until it finishes. Results are cached per game, so a second profile on the same install only fetches the games the first one did not have.
 
-## What you get
-
-- Overview: playtime, completion and top-played charts, the library's average Steam review score, and a link to the SteamDB calculator.
-- Library: every owned game with OS icons, playtime and review score, plus search, filters, sorting and CSV export.
-- Achievements: completion across the library, with near-100% and never-started filters.
-- Backlog: unplayed stats, quick wins, almost there, hidden gems and gathering dust lists, a personal queue with a monthly goal, and a random picker.
-- Genres: game counts and playtime by store genre or community tag.
-- ProtonDB: Linux and Steam Deck tiers with a clickable chart.
-- HowLongToBeat: main, extras and completionist times with match confidence.
-- Anti-Cheat: Linux status from Are We Anti-Cheat Yet, Denuvo status, and kernel anti-cheat from Levvvel if you turn that source on.
-- Mac and VR: Apple Silicon, Rosetta 2 and CrossOver ratings from AppleGamingWiki, native macOS and VR support.
-- Compare: the games several profiles have in common.
-- Global search (⌘K / Ctrl+K), themes, an About page with sources and credits, and Data Status with progress and health per source.
-
-Community data and fuzzy name matching mean some values will be missing or wrong. Low-confidence matches are labeled. When a source changes its site, Data Status shows that source as failed with the error, and the parser needs an update.
-
 ## Configuration
 
 The only required setting is `STEAM_API_KEY`. [docs/env.md](docs/env.md) lists every variable and its default. Three are worth knowing about:
@@ -100,6 +104,40 @@ The only required setting is `STEAM_API_KEY`. [docs/env.md](docs/env.md) lists e
 | `APP_URL` | You share links to the app and want their preview images to resolve. Set it to the address people open. |
 
 Other devices on your network can reach the app at `http://<this-machine>:3001`. The app has no login, so keep the port off the internet. [docs/self-hosting.md](docs/self-hosting.md) covers LAN access, reverse proxies, upgrades and backups.
+
+## How it works
+
+```mermaid
+flowchart LR
+  U["Browser"] -->|"import or refresh"| API["API routes<br/>Host and Origin check,<br/>rate limit"]
+  API -->|"enqueue"| Q["Job queue<br/>rows in SQLite"]
+  Q -->|"claim, resume, retry"| W["In-process worker<br/>one step per source"]
+  EXT["Steam, ProtonDB,<br/>HowLongToBeat, SteamSpy,<br/>Are We Anti-Cheat Yet,<br/>AppleGamingWiki"] -->|"one shared<br/>storefront throttle"| W
+  W -->|"results and<br/>'no data' rows"| DB[("SQLite<br/>library and<br/>cached results")]
+  API -->|"save library"| DB
+  DB -->|"read only"| UI["Dashboard pages<br/>and Data Status"]
+```
+
+- Dashboard pages read only from SQLite. Every slow or rate-limited request runs in a background job, so a page load never waits on another site.
+- Jobs are rows in SQLite. A partial unique index allows one active job per profile and source, workers claim jobs in an `IMMEDIATE` transaction, and each step saves a cursor. A 1,000-game sync survives a restart.
+- All storefront requests share one throttle row in SQLite. A cooldown pauses storefront jobs until it ends without using up their retries.
+- A confirmed "no data" answer is cached with an expiry, and network errors are retried later. The UI tells the two apart.
+- Community sites key games by name. The HowLongToBeat matcher accepts a result that carries the same Steam app ID, otherwise scores name variants, penalizes a different number in the title, and stores the confidence with each match.
+
+[docs/architecture.md](docs/architecture.md) has the details and the reasons behind the main decisions.
+
+## Tech stack
+
+| Layer | What it uses |
+| --- | --- |
+| App | Next.js 16 (App Router) and React 19, in TypeScript |
+| UI | Tailwind CSS 4, shadcn/ui components on Base UI, lucide icons |
+| Data | SQLite in WAL mode through better-sqlite3, with Drizzle for queries and plain SQL migrations |
+| Background work | A job queue stored in SQLite, run by a worker inside the Next.js process |
+| Validation | Zod for request input |
+| Tests | Vitest for unit tests, Playwright for a browser smoke test |
+| Packaging | Docker image on Node 22 Alpine, built for amd64 and arm64 and published to GHCR |
+| CI | GitHub Actions: type check, lint, unit tests, migration check, dependency audit, build, smoke test |
 
 ## Data sources and terms
 
@@ -122,30 +160,6 @@ What is stored locally: the public profile fields Steam returns for each importe
 Steam Library Matrix is an independent project. It is not affiliated with Valve or with any of the sources listed here, and the rights to their data stay with them.
 
 If you run one of these sources and want the app to stop using it or to use it differently, open a [GitHub issue](https://github.com/atahan99/Steam-Library-Matrix/issues).
-
-## How it works
-
-```mermaid
-flowchart LR
-  U["Browser"] -->|"import / refresh"| API["Next.js API routes<br/>Host check · Origin check · rate limit"]
-  API -->|"upsert library"| DB[("SQLite (WAL)<br/>one file")]
-  API -->|"enqueue"| Q["enrichment_jobs<br/>one active job per profile + kind"]
-  W["In-process worker<br/>claims · resumes · retries"] --> Q
-  W --> R["Source registry<br/>app details · ProtonDB · HLTB<br/>achievements · SteamSpy"]
-  W --> S["Special steps<br/>anti-cheat · catalogs · wishlist"]
-  R & S -->|"Steam store pages"| T["Shared store throttle<br/>+ cooldown (in SQLite)"]
-  R & S --> EXT["ProtonDB · HowLongToBeat · SteamSpy<br/>AWACY · AppleGamingWiki"]
-  R & S -->|"results + 'no data' rows"| DB
-  DB --> UI["Dashboard pages<br/>+ Data Status"]
-```
-
-- Dashboard pages read only from SQLite. Every slow or rate-limited request runs in a background job, so a page load never waits on another site.
-- Jobs are rows in SQLite. A partial unique index allows one active job per profile and source, workers claim jobs in an `IMMEDIATE` transaction, and each step saves a cursor. A 1,000-game sync survives a restart.
-- All storefront requests share one throttle row in SQLite. A cooldown pauses storefront jobs until it ends without using up their retries.
-- A confirmed "no data" answer is cached with an expiry, and network errors are retried later. The UI tells the two apart.
-- Community sites key games by name. The HowLongToBeat matcher accepts a result that carries the same Steam app ID, otherwise scores name variants, penalizes a different number in the title, and stores the confidence with each match.
-
-[docs/architecture.md](docs/architecture.md) has the details and the reasons behind the main decisions.
 
 ## Development
 
@@ -177,7 +191,7 @@ Open [http://localhost:3000](http://localhost:3000). `dev:all` runs the app and 
 | `pnpm db:migrate` | Apply SQL migrations to `./data/matrix.db` |
 | `pnpm bootstrap` | Import and enrich a profile from the command line |
 
-The stack is Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Base UI, Recharts, SQLite through better-sqlite3 and Drizzle, Vitest and Playwright. CI runs the type check, lint, unit tests, a migration check, a dependency audit, a production build and the smoke test.
+CI runs the type check, lint, unit tests, a migration check, a dependency audit, a production build and the smoke test.
 
 Never commit `.env`, `docker/.env` or any `.db` file.
 

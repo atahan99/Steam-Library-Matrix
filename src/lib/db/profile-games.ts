@@ -1,6 +1,6 @@
-import { and, eq, lt, sql } from "drizzle-orm"
+import { and, eq, inArray, lt, sql } from "drizzle-orm"
 import { getDb } from "@/lib/db/client"
-import { profileGames } from "@/lib/db/schema"
+import { profileBacklog, profileGames } from "@/lib/db/schema"
 import type { SteamOwnedGame } from "@/types/steam"
 
 const CHUNK_SIZE = 150
@@ -34,14 +34,35 @@ export const upsertProfileGames = async (
   return now
 }
 
-/** Drops games the profile no longer owns: rows the sync at `syncedAt` did not touch. */
+/**
+ * Drops games the profile no longer owns: rows the sync at `syncedAt` did not touch.
+ * Their backlog entries go with them, so the queue never lists a game that is gone.
+ */
 export const deleteProfileGamesNotSyncedSince = async (
   steamid: string,
   syncedAt: Date
 ) => {
-  await getDb()
-    .delete(profileGames)
-    .where(
-      and(eq(profileGames.steamid, steamid), lt(profileGames.lastSyncedAt, syncedAt))
+  getDb().transaction((tx) => {
+    const stale = and(
+      eq(profileGames.steamid, steamid),
+      lt(profileGames.lastSyncedAt, syncedAt)
     )
+    const appids = tx
+      .select({ appid: profileGames.appid })
+      .from(profileGames)
+      .where(stale)
+      .all()
+      .map((row) => row.appid)
+    for (let i = 0; i < appids.length; i += CHUNK_SIZE) {
+      tx.delete(profileBacklog)
+        .where(
+          and(
+            eq(profileBacklog.steamid, steamid),
+            inArray(profileBacklog.appid, appids.slice(i, i + CHUNK_SIZE))
+          )
+        )
+        .run()
+    }
+    tx.delete(profileGames).where(stale).run()
+  })
 }

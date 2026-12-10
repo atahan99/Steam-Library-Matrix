@@ -8,6 +8,7 @@ import { parseSteamInput } from "@/lib/steam/parse-steam-input"
 import {
   getOwnedGames,
   getPlayerSummary,
+  PARTIAL_LIBRARY_MESSAGE,
   PRIVATE_LIBRARY_MESSAGE,
   resolveVanityURL,
 } from "@/lib/steam/steam-api"
@@ -29,7 +30,10 @@ export const importSteamLibrary = async (input: string) => {
   try {
     games = await getOwnedGames(steamid)
   } catch (err) {
-    if (err instanceof Error && err.message === PRIVATE_LIBRARY_MESSAGE) {
+    if (
+      err instanceof Error &&
+      (err.message === PRIVATE_LIBRARY_MESSAGE || err.message === PARTIAL_LIBRARY_MESSAGE)
+    ) {
       throw err
     }
     throw new Error(PRIVATE_LIBRARY_MESSAGE)
