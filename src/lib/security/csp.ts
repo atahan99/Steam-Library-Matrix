@@ -13,7 +13,7 @@ export const createCspNonce = (): string =>
  */
 export const SONNER_STYLE_HASHES = [
   "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
-  "sha256-CIxDM5jnsGiKqXs2v7NKCY5MzdR9gu6TtiMJrDw29AY=",
+  "sha256-StEaX+se6YS7pqjzrzMIA0KaX9zF/8zAhvQXZAe5epY=",
 ]
 
 export const buildContentSecurityPolicy = (
