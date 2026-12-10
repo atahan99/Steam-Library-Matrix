@@ -1,6 +1,6 @@
 {
   "name": "steam-library-matrix",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Self-hosted dashboard for a Steam library: Linux, Steam Deck, anti-cheat, Denuvo, completion times, reviews, Mac, VR, achievements and backlog.",
   "license": "MIT",
   "repository": {
