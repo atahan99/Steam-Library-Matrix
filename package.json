@@ -1,6 +1,6 @@
 {
   "name": "steam-library-matrix",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Self-hosted dashboard for a Steam library: Linux, Steam Deck, anti-cheat, Denuvo, completion times, reviews, Mac, VR, achievements and backlog.",
   "license": "MIT",
   "repository": {
@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "^13.2.0",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -65,6 +65,6 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
   }
 }
